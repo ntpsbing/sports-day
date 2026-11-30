@@ -3027,9 +3027,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <fold-card k="cfg-log" :open="false" style="grid-column:1/-1">
   <template #title>🗒️ 操作紀錄</template>
   <template #sum><span class="sumchip" v-if="st.logs[0]">最近 {{ st.logs[0].at }}：{{ st.logs[0].text.length>14 ? st.logs[0].text.slice(0,14)+'…' : st.logs[0].text }}</span></template>
-          <div class="tblwrap" style="max-height:300px;overflow:auto"><table class="tbl cards small">
-            <thead><tr><th>時間</th><th>身分</th><th>內容</th></tr></thead>
-            <tbody><tr v-for="(l,i) in st.logs.slice(0,80)" :key="i"><td data-label="時間" class="num">{{ l.at }}</td><td data-label="身分">{{ l.role }}</td><td data-label="內容">{{ l.text }}</td></tr></tbody>
+          <div class="tblwrap" style="max-height:360px;overflow:auto"><table class="tbl cards small">
+            <thead><tr><th>時間</th><th>操作者</th><th>身分</th><th>內容</th></tr></thead>
+            <tbody><tr v-for="(l,i) in st.logs.slice(0,80)" :key="i"><td data-label="時間" class="num" style="white-space:nowrap">{{ l.at }}</td><td data-label="操作者" style="white-space:nowrap;font-weight:700">{{ logActor(l) }}</td><td data-label="身分" style="white-space:nowrap">{{ l.role }}</td><td data-label="內容">{{ l.text }}</td></tr></tbody>
           </table></div>
         </fold-card>
       </div>
@@ -3582,7 +3582,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261130160100'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261130190800'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4245,7 +4245,25 @@ createApp({
     const dateLabel = computed(()=>{ const d=st.value.settings.date||''; const m=d.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return d; const wd='日一二三四五六'[new Date(+m[1],+m[2]-1,+m[3]).getDay()]; return (+m[1]-1911)+'.'+m[2]+'.'+m[3]+'（'+wd+'）'; });
 
     function toast(text,bad){ const id=uid(); toasts.value.push({id,text,bad}); setTimeout(()=>{ toasts.value=toasts.value.filter(t=>t.id!==id); },2800); }
-    function log(text){ st.value.logs.unshift({ id:'l'+Date.now()+uid(), ts:Date.now(), at:hhmm(), role:roleObj.value.name, by:FORMAL?fb.email:'', text }); if(st.value.logs.length>300) st.value.logs.length=300; }
+    function log(text){ st.value.logs.unshift({ id:'l'+Date.now()+uid(), ts:Date.now(), at:hhmm(), role:roleObj.value.name, by:FORMAL?fb.email:'', byName:FORMAL && fb.user ? String(fb.user.name||'').replace(/[（(].*$/,'').trim() : '', text }); if(st.value.logs.length>300) st.value.logs.length=300; }
+    function logActor(l){
+      if(!l) return '—';
+      const em = String(l.by||'').trim().toLowerCase();
+      const shortEm = em ? em.split('@')[0] : '';
+      let name = String(l.byName||'').trim();
+      if(!name && em){
+        const u = (fb.users||[]).find(x=>String(x.email||'').toLowerCase()===em);
+        if(u && u.name) name = String(u.name).replace(/[（(].*$/,'').trim();
+        if(!name){ const r = (fb.roles||[]).find(x=>String(x.email||'').toLowerCase()===em); if(r && r.name) name = r.name; }
+        if(!name && rosterMap.value && rosterMap.value[em] && rosterMap.value[em].name) name = rosterMap.value[em].name;
+      }
+      const cls = (em && homeroomMap.value && homeroomMap.value.byEmail && homeroomMap.value.byEmail[em]) || '';
+      const clsTag = cls ? '・'+clsLabel(cls) : '';
+      if(name && shortEm) return name + clsTag + '（' + shortEm + '）';
+      if(name) return name + clsTag;
+      if(shortEm) return shortEm + clsTag;
+      return '—';
+    }
     /* 廣播稿存進資料庫前把學生全名換成「王○明」（廣播資料任何人都讀得到）；司儀等登入的工作人員畫面再換回全名 */
     function stuPairs(){ const out=[]; (st.value.events||[]).forEach(e=>(e.entries||[]).forEach(x=>{ if(x && isFullName(x.name)) out.push([clsLabel(x.cls)+' '+x.name, clsLabel(x.cls)+' '+maskName(x.name)]); })); return out.sort((a,b)=>b[0].length-a[0].length); }
     function maskStu(t){ t=String(t||''); if(!FORMAL) return t; stuPairs().forEach(([f,m])=>{ if(t.includes(f)) t=t.split(f).join(m); }); return t; }
@@ -6237,7 +6255,7 @@ createApp({
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
       exTab, certFilter, certRows, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
-      copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass,
+      copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen };
   }
 })
