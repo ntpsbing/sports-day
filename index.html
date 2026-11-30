@@ -3582,7 +3582,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261128133000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261130160100'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4586,7 +4586,7 @@ createApp({
     watch(()=>page.value, v=>{ if(v==='program' && !pgGrade.value){ pgGrade.value = tCls.value && /^\d-/.test(tCls.value) ? tCls.value[0] : (tCls.value && /^[KA]/.test(tCls.value) ? 'kg' : 'all'); } });
     /* ----- 全員賽跑公開：導師送出的名單另存一份「遮名」到 allrunPub（家長可讀），成績查詢頁顯示勾選的年級 ----- */
     const AR_PUB_OPTS = [{id:'kg',name:'幼兒園・天使班'},{id:'1',name:'一年級'},{id:'2',name:'二年級'},{id:'3',name:'三年級'},{id:'4',name:'四年級'},{id:'5',name:'五年級'},{id:'6',name:'六年級'}];
-    const arPubGrades = computed(()=>Array.isArray(st.value.settings.allrunPub) ? st.value.settings.allrunPub : ['1','2']);
+    const arPubGrades = computed(()=>Array.isArray(st.value.settings.allrunPub) ? st.value.settings.allrunPub : ['1','2','3']);
     function toggleArPub(id){ if(!need('config')) return; const a=[...arPubGrades.value]; const i=a.indexOf(id); if(i>=0) a.splice(i,1); else a.push(id); st.value.settings.allrunPub=a; log('全員賽跑公開年級：'+(a.map(x=>(AR_PUB_OPTS.find(o=>o.id===x)||{}).name).join('、')||'不公開')); }
     const arPubGradeText = computed(()=>{ const n=arPubGrades.value.map(x=>(AR_PUB_OPTS.find(o=>o.id===x)||{}).name).filter(Boolean); return n.length ? n.join('、') : '目前不公開'; });
     const pubAllrun = reactive({});
