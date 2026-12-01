@@ -929,9 +929,80 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
 }
 @media (max-width:420px){
   .topin{ gap:4px; padding-left:max(8px, env(safe-area-inset-left,0px)); padding-right:max(8px, env(safe-area-inset-right,0px)); }
-  .menubtn{ min-width:38px; min-height:44px; padding:0 6px; }
-  .topwho{ padding:4px 7px; font-size:12px; max-width:60px; }
-  .brand .t2{ font-size:16px; }
+  .menubtn{ min-width:44px; min-height:44px; padding:0; }
+  .topwho{ display:none !important; }
+  .brand{ gap:5px; }
+  .logo, .logo-img{ width:30px; height:30px; }
+  .brand .t2{ font-size:16px; white-space:nowrap; }
+}
+
+/* =========================================================
+   第四階段跨裝置 10 項全面精修（2026-12-01 v4）
+   ========================================================= */
+/* P0-1：逾時提醒條在手機精簡內距與字體，不佔滿 1/3 螢幕 */
+.overdue-bar{ font-size:16px; padding:8px 12px; }
+@media (max-width:640px){
+  .overdue-bar{ font-size:14px; padding:6px 10px; gap:6px; line-height:1.35; }
+  .overdue-bar .btn-sm{ min-height:36px; padding:0 10px; font-size:13px; }
+}
+
+/* P0-2：請司儀廣播等長彈窗固定頂部與底部送出鈕，手機絕不切出螢幕 */
+.modal.modal-flex{ display:flex; flex-direction:column; max-height:min(88dvh, 720px); overflow:hidden; padding:0; }
+.modal-head{ flex:0 0 auto; padding:16px 18px 12px; border-bottom:1px solid var(--line); background:var(--surface); }
+.modal-body{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 18px; }
+.modal-foot{ flex:0 0 auto; padding:12px 18px max(12px, env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--line); background:var(--surface); }
+
+/* P1-3：平板與手機（<1024px）成績登錄、帳號權限改直式卡片；獎狀與總表在手機變直式卡片，完全不超出邊界 */
+@media (max-width:1023.98px){
+  .tbl.cards-md thead{ display:none; }
+  .tbl.cards-md, .tbl.cards-md tbody, .tbl.cards-md tr, .tbl.cards-md td{ display:block; width:100%; }
+  .tbl.cards-md tr{ border:1px solid var(--line); border-radius:12px; margin-bottom:10px; padding:10px 14px; background:var(--surface); }
+  .tbl.cards-md td{ border:0; padding:5px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; min-width:0 !important; word-break:break-word; }
+  .tbl.cards-md td::before{ content:attr(data-label); flex:0 0 6em; font-size:14px; color:var(--ink2); font-weight:700; }
+  .score-tbl .inp{ max-width:none !important; min-width:0 !important; flex:1 1 160px; }
+  .acct-tbl td[data-label="操作"]{ padding-top:8px; margin-top:4px; border-top:1px dashed var(--line); }
+}
+@media (max-width:640px){
+  .acct-email-row{ grid-template-columns:1fr !important; }
+  .export-tbl td{ min-width:0 !important; }
+  .export-tbl td.rep{ opacity:1; color:var(--ink); }
+}
+
+/* P1-4：手機頂欄所有圖示鈕皆達 44x44px，標題不截斷 */
+@media (max-width:640px){
+  .topbar .menubtn{ min-width:44px; min-height:44px; padding:0 6px; }
+  .topbar .bellbtn{ min-width:44px; min-height:44px; padding:0 6px; }
+  .brand .t2-x{ white-space:nowrap; }
+}
+
+/* P1-5：醫護站手機版「班級／姓名」單欄垂直堆疊，不折行擠壓 */
+@media (max-width:640px){
+  .md-row2{ grid-template-columns:1fr !important; }
+}
+
+/* P1-6：左側抽屜「✕ 關閉選單」固定置頂不捲走 */
+.drawer-close{ position:sticky; top:-16px; z-index:6; background:var(--surface); padding:8px 0 10px; margin:-8px 0 6px; border-bottom:1px solid var(--line); }
+
+/* P2-7：放大過小的快速跳轉標籤、地圖點位與勾選框觸控區 */
+.tag-link{ min-height:38px; padding:6px 12px; display:inline-flex; align-items:center; font-size:14px; border-radius:999px; }
+.st-zone{ min-width:44px; min-height:44px; }
+.card input[type="checkbox"]{ width:24px; height:24px; accent-color:var(--brand); cursor:pointer; flex-shrink:0; }
+
+/* P2-8：長頁面右下角「⬆ 回頂部」浮動按鈕 */
+.btt-btn{ position:fixed; right:16px; bottom:24px; z-index:46; min-height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1.5px solid rgba(255,255,255,.35); background:rgba(14,77,140,.92); color:#fff; font-weight:800; font-size:14px; box-shadow:0 6px 18px rgba(14,77,140,.28); cursor:pointer; display:inline-flex; align-items:center; gap:4px; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:transform .15s, background .15s; }
+.btt-btn:hover{ background:#0B3D6E; transform:translateY(-2px); }
+@media (max-width:1023.98px){
+  .btt-btn{ bottom:calc(74px + env(safe-area-inset-bottom,0px)); right:12px; }
+}
+
+/* P2-10：平板視覺對齊（總控台 3 卡片不留空缺、節目單年級篩選不孤立） */
+@media (min-width:720px){
+  .t-cards{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width:641px) and (max-width:1023.98px){
+  .pg-filter{ gap:6px; }
+  .pg-filter-l{ flex-basis:100%; margin-bottom:2px; }
+  .pg-chip{ padding:0 12px; font-size:15px; }
 }
 </style>
 </head>
@@ -977,22 +1048,26 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
   </div>
   <!-- 📣 請司儀廣播：各組工作人員送稿給司儀念（司儀也可以自己補一則） -->
   <div class="modal-bg" v-if="insertOpen" @click.self="insertOpen=false">
-    <div class="modal" role="dialog" aria-label="請司儀廣播">
-      <div class="flex justify-between items-center gap-2 mb-1"><h2 class="h-sec">🎤 請司儀廣播</h2><button class="btn btn-sm" @click="insertOpen=false">關閉</button></div>
-      <p class="small muted mb-2">寫好送出，會排在司儀「待播報」<b>最前面</b>，並標示是你送的。找人、失物、集合、秩序提醒都用這裡。</p>
-      <p class="small muted mb-2">點範例 → 自動選取「○」→ 直接打字換掉（Tab 或「下一個空格」跳到下一個○）。</p>
-            <div class="seg mb-2" role="tablist" aria-label="範例分類">
-              <button v-for="(c,i) in QUICK_BC" :key="c.cat" :class="{on:bcCat===i}" @click="bcCat=i">{{ c.cat }}</button>
-            </div>
-            <div class="flex flex-wrap gap-2 mb-2">
-              <button class="btn btn-sm" v-for="q in QUICK_BC[bcCat].items" :key="q.t" @click="useTpl('mcText', q.text)">{{ q.t }}</button>
-            </div>
-            <textarea class="inp" id="mcText" rows="3" v-model="mcText" placeholder="輸入要廣播的內容，或點上面的範例" maxlength="200" @keydown="slotKey"></textarea>
-            <div class="flex gap-2 items-center mt-1 small" v-if="mcText.includes('○')"><span style="color:var(--warn);font-weight:700">還有 {{ (mcText.match(/○+/g)||[]).length }} 個「○」要填</span><button class="btn btn-sm" @click="nextSlot('mcText')">下一個空格 →</button></div>
-            <div class="mt-2"><label class="lbl">同時通知老師（畫面跳出通知）</label>
-              <div class="seg"><button :class="{on:!mcNotify}" @click="mcNotify=''">不通知</button><button v-for="(v,k) in NOTICE_TO" :key="k" :class="{on:mcNotify===k}" @click="mcNotify=k">{{ v }}</button></div></div>
-            <button class="btn btn-primary mt-2" @click="addInsert" :disabled="!mcText.trim()">{{ mcNotify ? '送給司儀＋通知'+NOTICE_TO[mcNotify] : '送給司儀廣播' }}</button>
-          </div>
+    <div class="modal modal-flex" role="dialog" aria-label="請司儀廣播">
+      <div class="modal-head flex justify-between items-center gap-2"><h2 class="h-sec" style="margin:0">🎤 請司儀廣播</h2><button class="btn btn-sm" @click="insertOpen=false">關閉</button></div>
+      <div class="modal-body">
+        <p class="small muted mb-2">寫好送出，會排在司儀「待播報」<b>最前面</b>，並標示是你送的。找人、失物、集合、秩序提醒都用這裡。</p>
+        <p class="small muted mb-2">點範例 → 自動選取「○」→ 直接打字換掉（Tab 或「下一個空格」跳到下一個○）。</p>
+        <div class="seg mb-2" role="tablist" aria-label="範例分類">
+          <button v-for="(c,i) in QUICK_BC" :key="c.cat" :class="{on:bcCat===i}" @click="bcCat=i">{{ c.cat }}</button>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-2">
+          <button class="btn btn-sm" v-for="q in QUICK_BC[bcCat].items" :key="q.t" @click="useTpl('mcText', q.text)">{{ q.t }}</button>
+        </div>
+        <textarea class="inp" id="mcText" rows="3" v-model="mcText" placeholder="輸入要廣播的內容，或點上面的範例" maxlength="200" @keydown="slotKey"></textarea>
+        <div class="flex gap-2 items-center mt-1 small" v-if="mcText.includes('○')"><span style="color:var(--warn);font-weight:700">還有 {{ (mcText.match(/○+/g)||[]).length }} 個「○」要填</span><button class="btn btn-sm" @click="nextSlot('mcText')">下一個空格 →</button></div>
+        <div class="mt-2"><label class="lbl">同時通知老師（畫面跳出通知）</label>
+          <div class="seg"><button :class="{on:!mcNotify}" @click="mcNotify=''">不通知</button><button v-for="(v,k) in NOTICE_TO" :key="k" :class="{on:mcNotify===k}" @click="mcNotify=k">{{ v }}</button></div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary w-full" @click="addInsert" :disabled="!mcText.trim()">{{ mcNotify ? '送給司儀＋通知'+NOTICE_TO[mcNotify] : '送給司儀廣播' }}</button>
+      </div>
+    </div>
   </div>
   <div class="modal-bg" v-if="noticeOpen" @click.self="noticeOpen=false">
     <div class="modal" role="dialog" aria-label="通知">
@@ -1036,16 +1111,18 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
   <div v-if="FORMAL && fb.user && !fb.online" class="netbar no-print" role="status">⚠ 目前離線：你的操作會先存在這台裝置，恢復連線後自動送出（未送出 {{ fb.pending }} 筆）</div>
   <div v-if="FORMAL && fb.err" class="netbar no-print" role="alert">{{ fb.err }}</div>
   <div v-if="newVersion" class="netbar no-print" role="status" style="background:#0B62A4;color:#fff;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">🔄 系統已更新到新版本<button class="btn btn-sm" style="background:#fff;color:#0B62A4;font-weight:800" @click="reloadApp">立即更新</button></div>
-  <div v-if="overdueTl && can('mc') && !can('flow')" class="netbar no-print" role="alert" style="background:#E07A00;color:#fff;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:17px">
-    ⏰ 總控還沒按開始：{{ tlNo(overdueTl.t) }}「{{ overdueTl.t.title }}」（表定 {{ tlTime(overdueTl.t) }}，已過 {{ overdueTl.mins }} 分）
-    <button class="btn btn-sm" style="background:#fff;color:#B45A00;font-weight:800" @click="remindControl">📣 按這裡通知總控</button>
+  <div v-if="overdueTl && can('mc') && !can('flow')" class="netbar overdue-bar no-print" role="alert" style="background:#E07A00;color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap">
+    <span>⏰ 總控還沒按開始：{{ tlNo(overdueTl.t) }}「{{ overdueTl.t.title }}」（{{ tlTime(overdueTl.t) }}，已過 {{ overdueTl.mins }} 分）</span>
+    <button class="btn btn-sm" style="background:#fff;color:#B45A00;font-weight:800" @click="remindControl">📣 通知總控</button>
   </div>
-  <!-- 總控忘記按「開始」：超過表定時間 2 分鐘就提醒（總控、紀錄組看得到） -->
-  <div v-if="overdueTl && can('flow') && !overdueSnoozed" class="netbar no-print" role="alert" style="background:#E07A00;color:#fff;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:17px">
-    ⏰ {{ tlNo(overdueTl.t) }}「{{ overdueTl.t.title }}」表定 {{ tlTime(overdueTl.t) }}，已過 {{ overdueTl.mins }} 分鐘還沒按開始
-    <button class="btn btn-sm" style="background:#fff;color:#B45A00;font-weight:800" @click="startTl(overdueTl.t)">現在開始</button>
-    <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border-color:#fff" @click="delay(5)">流程順延 5 分</button>
-    <button class="btn btn-sm" style="background:transparent;color:#fff;border-color:#fff" @click="snoozeOverdue">3 分鐘後再提醒</button>
+  <!-- 總控忘記按「開始」：超過表定時間 2 分鐘就提醒（總控、紀錄組看得到；限運動會當天） -->
+  <div v-if="overdueTl && can('flow') && !overdueSnoozed" class="netbar overdue-bar no-print" role="alert" style="background:#E07A00;color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap">
+    <span>⏰ {{ tlNo(overdueTl.t) }}「{{ overdueTl.t.title }}」表定 {{ tlTime(overdueTl.t) }}，已過 {{ overdueTl.mins }} 分</span>
+    <span class="flex gap-2 flex-wrap justify-center">
+      <button class="btn btn-sm" style="background:#fff;color:#B45A00;font-weight:800" @click="startTl(overdueTl.t)">現在開始</button>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border-color:#fff" @click="delay(5)">順延 5 分</button>
+      <button class="btn btn-sm" style="background:transparent;color:#fff;border-color:#fff" @click="snoozeOverdue">稍後提醒</button>
+    </span>
   </div>
 
   <div class="shell">
@@ -1061,7 +1138,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <option v-for="id in c.ids" :key="id" :value="id">{{ roleName(id) }}</option>
           </optgroup>
         </select>
-        <button v-if="FORMAL && fb.user" class="btn btn-sm w-full mt-2 lg-hide side-logout" @click="signOut" :title="'登出 '+fb.email">登出（{{ fb.email }}）</button>
+        <div v-if="FORMAL && fb.user" class="mt-2 lg-hide">
+          <button class="btn btn-sm w-full side-logout" @click="signOut" :title="'登出 '+fb.email">🚪 登出帳號</button>
+          <div class="small muted side-email mt-1" :title="fb.email" style="font-size:12px;text-align:center">{{ fb.email }}</div>
+        </div>
       </div>
 
       <button v-if="!isPublicView" :class="['sitem start',{on:page==='start'}]" @click="go('start')"><span class="ico">🏠</span><span class="sname">首頁</span></button>
@@ -1549,8 +1629,8 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <div v-if="!fb.admin" class="note note-info mb-3">你是<b>總控</b>，可以幫老師設定或修改組別（例如當天臨時換人）。為了安全，「總控」這個身分只有系統管理員能給或拿掉。</div>
             <h2 class="h-sec mb-1">設定誰負責哪一組</h2>
             <p class="small muted mb-3">用學校 Google 帳號登入。沒有設定的人一律是「班級導師」。</p>
-            <div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
-              <input class="inp" id="rfEmail" v-model.trim="roleForm.email" placeholder="輸入學校信箱（例：tc01@e1...）" inputmode="email">
+            <div class="grid gap-2 mb-3 acct-email-row" style="grid-template-columns:minmax(0,1fr) auto">
+              <input class="inp" id="rfEmail" v-model.trim="roleForm.email" placeholder="輸入學校信箱（例：tc01@e1.ntps.kh.edu.tw）" inputmode="email">
               <button class="btn btn-primary" @click="setRole" :disabled="!roleForm.email || !roleForm.roles.length">{{ fb.roles.some(r=>r.email===roleForm.email.toLowerCase().trim()) ? '更新權限' : '設定權限' }}</button>
             </div>
             <div class="lbl">負責組別（可以勾選多個；每位學校帳號都保有導師功能）</div>
@@ -1596,7 +1676,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
               <button v-for="g in roleGroups" :key="g.id" role="tab" :aria-selected="roleTab===g.id" :class="['rtab',{on:roleTab===g.id, empty:!g.n}]" @click="roleTab=g.id">{{ g.name }} <span class="rtab-n">{{ g.n }}</span></button>
             </div>
             <div v-if="roleTab!=='all' && !roleRowsTab.length" class="card-flat small muted text-center" style="padding:24px">「{{ roleName(roleTab) }}」還沒有設定成員。在上方輸入帳號、勾選這一組，按「設定權限」。</div>
-            <div v-else class="tblwrap" style="max-height:480px;overflow:auto"><table class="tbl cards small"><thead><tr><th>姓名</th><th>組別</th><th>操作</th></tr></thead><tbody>
+            <div v-else class="tblwrap" style="max-height:480px;overflow:auto"><table class="tbl cards cards-md acct-tbl small"><thead><tr><th>姓名</th><th>組別</th><th>操作</th></tr></thead><tbody>
               <tr v-for="r in roleRowsTab" :key="r.email"><td data-label="成員"><div><b style="font-size:1.05em">{{ r.name || '（未填姓名）' }}</b><div class="muted" style="word-break:break-all;font-size:.82em">{{ r.email }}</div></div></td><td data-label="組別">{{ r.roles.map(id=>(id==='blocked'?'⛔ 已停用（只能當家長）':((ROLES.find(x=>x.id===id)||{}).name||id))).join('、') }}</td><td data-label="操作" class="flex gap-1 flex-wrap" v-if="!fb.admin && r.roles.includes('control')"><span class="small muted">僅管理員可改</span></td><td data-label="操作" class="flex gap-1 flex-wrap" v-else><button class="btn btn-sm" @click="editRole(r)">修改</button><button class="btn btn-sm" @click="removeRole(r.email)">移除</button><button v-if="!r.roles.includes('blocked')" class="btn btn-sm" style="color:#B42318" @click="blockAccount(r)" title="不是本校教職員：停用工作人員功能，只能看家長畫面">停用</button></td></tr>
             </tbody></table></div>
           </div>
@@ -2023,7 +2103,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <li v-for="m in scIssues" :style="'color:'+(m.block?'var(--bad)':'var(--warn)')">{{ m.block ? '✗' : '!' }} {{ m.text }}</li>
         </ul>
         <div class="tblwrap">
-          <table class="tbl cards">
+          <table class="tbl cards cards-md score-tbl">
             <thead><tr><th>即時名次</th><th>班級</th><th v-if="!scEv.team">姓名</th><th v-if="scEv.cat==='field'">第一次</th><th v-if="scEv.cat==='field'">第二次</th><th v-if="scEv.cat==='field'">第三次</th><th>{{ scEv.cat==='relay' ? '成績時間' : scEv.better==='place' ? '名次' : scEv.cat==='field' ? '最佳成績（'+scEv.unit+'）' : '成績（'+scEv.unit+'）' }}</th><th v-if="scEv.cat==='relay'">違規（加秒）</th><th v-if="scEv.cat==='relay'">備註（違規說明）</th><th>{{ scEv.cat==='relay' ? '棄權' : '棄權/犯規' }}</th></tr></thead>
             <tbody>
               <tr v-for="x in scRows" :key="x.e.id" :class="{shake: scShake && needsMark(scEv,x.e)}">
@@ -2553,9 +2633,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="small muted mb-2">共 {{ certRows.length-1 }} 張；文書組可直接用 Word「合併列印」套印獎狀。</div>
         <div class="flex flex-wrap gap-2 mb-2" v-if="certRows.length>2"><span class="small muted" style="align-self:center">快速跳到：</span><button v-for="b in [...new Set(certRows.slice(1).map(r=>r[0]))]" :key="b" class="tag tag-link" :style="{ borderColor:toneOf(b), color:toneOf(b) }" @click="jumpRow('cert', b)">{{ b }}</button></div>
         <div class="tblwrap" style="max-height:520px;overflow:auto">
-          <table class="tbl">
+          <table class="tbl cards export-tbl">
             <thead><tr><th v-for="h in certRows[0]">{{ h }}</th></tr></thead>
-            <tbody><tr v-for="(r,i) in certRows.slice(1,301)" :key="i" :data-jump="'cert|'+r[0]" v-bind="(t=>({ class:t.cls, style:t.style }))(toneRow(certRows,i+1,1))"><td v-for="(c,ci) in r" :class="{ rep: (ci===0 && !toneRow(certRows,i+1,1).nb) || (ci===1 && !toneRow(certRows,i+1,1).ng) }">{{ c }}</td></tr></tbody>
+            <tbody><tr v-for="(r,i) in certRows.slice(1,301)" :key="i" :data-jump="'cert|'+r[0]" v-bind="(t=>({ class:t.cls, style:t.style }))(toneRow(certRows,i+1,1))"><td v-for="(c,ci) in r" :data-label="certRows[0][ci]" :class="{ rep: (ci===0 && !toneRow(certRows,i+1,1).nb) || (ci===1 && !toneRow(certRows,i+1,1).ng) }">{{ c }}</td></tr></tbody>
           </table>
           <div class="small muted p-2" v-if="certRows.length>301">畫面只顯示前 300 筆，下載或複製會包含全部。</div>
         </div>
@@ -2589,9 +2669,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <button class="btn btn-primary" @click="downloadXlsx(totalRows,'成績總表')">📊 下載 Excel</button>
           </div>
         </div>
-        <div class="tblwrap" style="max-height:520px;overflow:auto"><table class="tbl">
-          <thead><tr><td :colspan="totalRows[0].length" style="border:0;padding:0 0 8px" v-if="totalRows.length>2"><div class="flex flex-wrap gap-2"><span class="small muted" style="align-self:center">快速跳到：</span><button v-for="b in [...new Set(totalRows.slice(1).map(r=>String(r[0]).split(' ').pop()))]" :key="b" class="tag tag-link" :style="{ borderColor:toneOf(b), color:toneOf(b) }" @click="jumpRow('total', b)">{{ b }}</button></div></td></tr><tr><th v-for="h in totalRows[0]">{{ h }}</th></tr></thead>
-          <tbody><tr v-for="(r,i) in totalRows.slice(1,301)" :key="i" :data-jump="'total|'+String(r[0]).split(' ').pop()" v-bind="(t=>({ class:t.cls, style:t.style }))(toneRow(totalRows,i+1,null))"><td v-for="(c,ci) in r" :class="{ rep: ci===0 && !toneRow(totalRows,i+1,null).nb }">{{ c }}</td></tr></tbody>
+        <div class="flex flex-wrap gap-2 mb-2" v-if="totalRows.length>2"><span class="small muted" style="align-self:center">快速跳到：</span><button v-for="b in [...new Set(totalRows.slice(1).map(r=>String(r[0]).split(' ').pop()))]" :key="b" class="tag tag-link" :style="{ borderColor:toneOf(b), color:toneOf(b) }" @click="jumpRow('total', b)">{{ b }}</button></div>
+        <div class="tblwrap" style="max-height:520px;overflow:auto"><table class="tbl cards export-tbl">
+          <thead><tr><th v-for="h in totalRows[0]">{{ h }}</th></tr></thead>
+          <tbody><tr v-for="(r,i) in totalRows.slice(1,301)" :key="i" :data-jump="'total|'+String(r[0]).split(' ').pop()" v-bind="(t=>({ class:t.cls, style:t.style }))(toneRow(totalRows,i+1,null))"><td v-for="(c,ci) in r" :data-label="totalRows[0][ci]" :class="{ rep: ci===0 && !toneRow(totalRows,i+1,null).nb }">{{ c }}</td></tr></tbody>
         </table></div>
       </div>
 
@@ -3068,7 +3149,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <div v-else class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))">
         <div class="card flex flex-col gap-3">
           <h2 class="h-sec">{{ mdEditId ? '✏️ 修改傷病紀錄' : '登記傷病' }}</h2>
-          <div class="grid gap-2" style="grid-template-columns:1fr 1fr">
+          <div class="grid gap-2 md-row2" style="grid-template-columns:1fr 1fr">
             <div><label class="lbl" for="mdCls">班級</label><select id="mdCls" class="inp" v-model="md.cls"><option value="">（不是學生）</option><option v-for="c in allrunClasses" :key="c" :value="c">{{ clsLabel(c) }}</option></select></div>
             <div><label class="lbl" for="mdName">姓名</label><input id="mdName" class="inp" v-model.trim="md.name" maxlength="12"></div>
           </div>
@@ -3531,6 +3612,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
     </div>
   </div>
 
+  <!-- 回到頂部按鈕（長頁面捲動後浮現） -->
+  <button v-if="showTop && !boardMode && page!=='overlay'" type="button" class="btt-btn no-print" @click="scrollTop" aria-label="回到頁面最上方">⬆ 頂部</button>
+
   <!-- 確認視窗（取代瀏覽器 confirm） -->
   <div class="modal-bg" v-if="modal" @click.self="modal=null">
     <div class="modal" role="dialog" aria-modal="true">
@@ -3566,7 +3650,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201102800'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201110500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4541,8 +4625,8 @@ createApp({
         st.value.delayMin=0; log('流程表套用 115 學年度節目單'); toast('已套用節目單：'+nt.length+' 項流程、'+PROGRAM_BATCHES.length+' 個頒獎梯次');
       }); }
     /* ----- 總控忘記按開始：提醒、司儀提醒總控、自動開始 ----- */
-    /* 只在運動會當天與前 5 天（預演 12/2、12/4）提醒，平常不會一直跳 */
-    const flowDayActive = computed(()=>{ const d=String(st.value.settings.date||''); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true; const ev=new Date(d+'T00:00:00'), now=new Date(nowTick.value); now.setHours(0,0,0,0); const diff=(ev-now)/86400000; return diff>=0 && diff<=5; });
+    /* 只在運動會當天提醒，賽前練習日不誤報以免誤按開始 */
+    const flowDayActive = computed(()=>{ const d=String(st.value.settings.date||''); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const ev=new Date(d+'T00:00:00'), now=new Date(nowTick.value); now.setHours(0,0,0,0); const diff=Math.round((ev-now)/86400000); return diff===0; });
     const overdueTl = computed(()=>{ const t=nextTl.value; if(!t || !t.time || !flowDayActive.value) return null; const mins=clockMin.value - toMin(tlTime(t)); return mins>=2 && mins<=240 ? { t, mins } : null; });
     const snoozeUntil = ref(0); const snoozeId = ref('');
     const overdueSnoozed = computed(()=>overdueTl.value && snoozeId.value===overdueTl.value.t.id && nowTick.value<snoozeUntil.value);
@@ -5838,8 +5922,17 @@ createApp({
     setInterval(()=>{ if(page.value==='board' && latestPublished.value.length) boardIdx.value=(boardIdx.value+1)%latestPublished.value.length; },8000);
     function toggleBoardMode(){ boardMode.value=!boardMode.value; }
     function fullscreen(){ boardMode.value=true; try{ const p=document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if(p && p.catch) p.catch(()=>toast('這個畫面不支援全螢幕，已切換成投影模式',true)); }catch(e){} }
+    const showTop = ref(false);
+    function scrollTop(){ window.scrollTo({ top:0, behavior:'smooth' }); }
+    watch(drawer, v=>{ try{ document.body.style.overflow = v ? 'hidden' : ''; }catch(e){} });
+    onMounted(()=>{
+      const onScr=()=>{ showTop.value = window.scrollY > 420; };
+      window.addEventListener('scroll', onScr, { passive:true });
+      document.addEventListener('click', e=>{ if(moreEl.value && moreEl.value.open && !moreEl.value.contains(e.target)) closeMore(); });
+    });
     document.addEventListener('keydown', e=>{
       if(e.key!=='Escape') return;
+      if(moreEl.value && moreEl.value.open){ closeMore(); return; }
       if(modal.value){ modal.value=null; return; }
       if(insertOpen.value){ insertOpen.value=false; return; }
       if(noticeOpen.value){ noticeOpen.value=false; return; }
@@ -6272,7 +6365,7 @@ createApp({
       exTab, certFilter, certRows, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
-      fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen };
+      fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
   }
 })
 /* <medal-icon :p="名次" :size="大小"></medal-icon>：第 1～3 名畫成金、銀、銅獎牌，其他名次是圓形號碼 */
