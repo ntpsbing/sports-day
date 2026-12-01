@@ -2108,7 +2108,14 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <tbody>
               <tr v-for="x in scRows" :key="x.e.id" :class="{shake: scShake && needsMark(scEv,x.e)}">
                 <td data-label="即時名次"><span :class="['place','p'+x.place]">{{ x.place || '—' }}</span></td>
-                <td data-label="班級"><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></td>
+                <td data-label="班級">
+                  <div><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></div>
+                  <div v-if="isR4Ev(scEv) && (preMarkOf(scEv,x.e) || canFixCls(scEv))" class="small muted mt-1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <span v-if="preMarkOf(scEv,x.e)" class="num" style="font-weight:700;color:var(--brand)">⏱️ 預賽 {{ preMarkOf(scEv,x.e) }}</span>
+                    <span v-else>尚未填預賽</span>
+                    <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:28px;padding:1px 8px;font-size:13px" @click="fixPreMark(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的預賽秒數'">⏱️ 改預賽</button>
+                  </div>
+                </td>
                 <td data-label="姓名" v-if="!scEv.team">{{ x.e.name }} <button v-if="canFixName(scEv)" class="btn btn-sm" style="min-height:32px;padding:2px 8px" @click="fixName(scEv,x.e)" :aria-label="'修改 '+x.e.name+' 的姓名'">✏️ 改姓名</button></td>
                 <td v-if="scEv.cat==='field'" data-label="第一次" style="min-width:94px"><input class="inp num" style="font-size:19px;max-width:100px;padding:6px 8px;text-align:center" placeholder="數字/X/O" :value="tryVal(x.e,0)" @input="onTryInput(scEv,x.e,0,$event.target.value)" :disabled="isLocked(scEv) || x.e.dq || !can('score')"></td>
                 <td v-if="scEv.cat==='field'" data-label="第二次" style="min-width:94px"><input class="inp num" style="font-size:19px;max-width:100px;padding:6px 8px;text-align:center" placeholder="數字/X/O" :value="tryVal(x.e,1)" @input="onTryInput(scEv,x.e,1,$event.target.value)" :disabled="isLocked(scEv) || x.e.dq || !can('score')"></td>
@@ -3650,7 +3657,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201121900'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201122500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4938,6 +4945,16 @@ createApp({
           e.cls = nw;
           log('更正班級：'+ev.name+' '+oldLbl+' → '+clsLabel(nw));
           toast('已改成「'+clsLabel(nw)+'」，檢錄與導師查詢已同步更新'); } }; }
+    /* 預賽秒數更正（僅系統管理員，4×100 接力用）：支援點號快打 1.12.95、1:12.95 或純秒數 72.95 */
+    function fixPreMark(ev, e){ if(!canFixCls(ev)) return; const old=preMarkOf(ev, e)||'';
+      modal.value={ title:'修改預賽秒數（'+clsLabel(e.cls)+'）', text:'輸入「'+ev.name+' '+clsLabel(e.cls)+'」的新預賽成績：\n可打 1.12.95、1:12.95 或純秒數 72.95（檢錄頁、導師查詢與司儀台會立刻同步）。', input:old, placeholder:'例：1.12.95 或 72.95', okText:'儲存預賽秒數',
+        onOk:(v)=>{ const raw=String(v||'').trim();
+          if(!raw){ e.preMark=''; log('清除預賽秒數：'+ev.name+' '+clsLabel(e.cls)); toast('已清除預賽秒數'); return; }
+          const sec=parseTimeSec(raw); if(isNaN(sec) || sec<=0){ toast('看不懂時間「'+raw+'」，請輸入如 1.12.95、1:12.95 或 72.95', true); return; }
+          const fmt = sec>=60 ? formatMinSec(sec) : sec.toFixed(2);
+          e.preMark = fmt;
+          log('更正預賽秒數：'+ev.name+' '+clsLabel(e.cls)+' '+(old||'無')+' → '+fmt);
+          toast('已更新預賽秒數為「'+fmt+'」，檢錄頁與導師查詢已同步'); } }; }
     function askReopen(ev){ if(!need('publish')) return; modal.value={ title:'申請修改「'+ev.name+'」', text:'已公布的成績要修改，請寫明原因，系統會留下紀錄。', input:'', placeholder:'例：第2名與第3名秒數登錄顛倒', okText:'退回重新登錄', onOk:(reason)=>{ ev.status='review'; log('申請修改已公布成績：'+ev.name+'（原因：'+reason+'）'); bc('flow','大會報告：'+ev.name+' 成績重新核對中，正確成績稍後公布。'); toast('已改為待審核，請重新登錄或確認'); scEvId.value=ev.id; } }; }
 
     /* ----- 司儀 ----- */
@@ -6359,7 +6376,7 @@ createApp({
       isR4Cls, isR4Done, r4FinalsOf, r4GroupLabel, r4ShortLabel, isR4Ev, r4RosterOf, r4LineText, r4Classes, r4Done, r4Missing, r4ExGrade, r4Open, r4ShownClasses, r4RemindText, r4ExportRows, r4Draft, r4Tried, r4Paste, r4PasteParsed, applyR4Paste, r4Next, submitR4, loadR4Draft,
       parseTimeSec, formatMinSec, isTimeEv, useTimeMode, penaltySec, effVal, normTimeInput, normPreMark, preMarkOf, announceLanes,
       SHORT, arOpen, homeroomDraft, homeroomRows, homeroomLogins, saveHomeroom, myHomeroom, onHrInput, cd, pad, insertOpen, openInsert, promptGroup, promptNext, scriptState, jumpScripts, ringLong, toggleRing, refOk, refChanged, confirmRef, needRef, doneTab, doneShown, restoreBc, scriptLib, scriptsOf, scriptGroups, nextScriptGroup, sf, editScript, saveScript, removeScript, moveScript, queueScript, sPaste, sParsed, importScripts, canBc, pushState, registerPush, testAllMyDevices, noNameGuests, setGuestName, gEdit, toggleGEdit, STATUS_FLOW, toneOf, toneRow, NOTICE_TPL, NOTICE_TO, mcNotify, ntText, ntTo, ntAlsoMc, noticeOpen, canReceive, myNotices, unreadNotices, isUnread, markRead, sendNoticeForm, withdrawNotice, notifySupported, notifyPerm, askNotify, testNotify, soundOn, voiceOn, toggleSound, toggleVoice, isIOS, isStandalone, UNIT_OPTS, CAT_NAME, evGroups, unitLabel, evForm, openEvForm, evFormPreview, saveEvForm, deleteEvGroup, evChecks, jumpCheck, jumpRow, showDoneTl, tlDoneN, tlPick, toggleTlEv, evWarnN, evInfoN, evCheckOpen, REPORT_TPL, PLACE_TPL, bcCat, useTpl, slotKey, nextSlot, previewing, isOpenR, canWithdrawR, canWithdrawB, withdrawReport, withdrawBc, printHere, shareHere, gate, canSee, homePage, fullResults, imSheetPlan, pn, maskName, maskOn, RES_GRADES, resGrade, resQ, resOpen, resHit, resultsShown, resRows, ICON, SDESC, VERB, RICON, SHARE_OPTS, ROLE_CATS, LOGO, logoOk, otherOpen, myWork, commonPages, otherGroups, otherCount, roleName, isPublicView, whoName, startCards, statusText, shareTarget, shareUrl, sharePage, moreEl, closeMore,
-      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, unarrive, undoBatch, downloadTemplate,
+      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, fixPreMark, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, unarrive, undoBatch, downloadTemplate,
       OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
       roleObj, myPages, navPages, myTasks, dateLabel, go, badge, kpi, ask, modalOk, clsLabel,
       ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, reviewEvents, publishedEvents, latestPublished, checkinEvents,
