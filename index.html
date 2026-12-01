@@ -3631,7 +3631,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <textarea v-if="modal.copyText" class="inp mb-3" id="modalCopy" rows="8" readonly :value="modal.copyText" @focus="$event.target.select()"></textarea>
       <div class="flex gap-2 justify-end flex-wrap">
         <button class="btn" @click="modal=null">{{ modal.copyText ? '關閉' : '取消' }}</button>
-        <button class="btn btn-primary" v-if="modal.onOk" @click="modalOk" :disabled="modal.input!==undefined && !modal.input.trim()">{{ modal.okText || '確定' }}</button>
+        <button class="btn btn-primary" v-if="modal.onOk" @click="modalOk" :disabled="modal.input!==undefined && !modal.allowEmpty && !modal.input.trim()">{{ modal.okText || '確定' }}</button>
       </div>
     </div>
   </div>
@@ -3657,7 +3657,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201122500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201124800'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4870,6 +4870,7 @@ createApp({
     };
     function preMarkOf(evOrId, e){
       if(!e) return '';
+      if(e.preMark==='-') return '';
       if(e.preMark) return String(e.preMark).trim();
       const id = typeof evOrId==='string' ? evOrId : (evOrId && evOrId.id);
       const m = id && R4_PRE_TIMES[id];
@@ -4945,12 +4946,12 @@ createApp({
           e.cls = nw;
           log('更正班級：'+ev.name+' '+oldLbl+' → '+clsLabel(nw));
           toast('已改成「'+clsLabel(nw)+'」，檢錄與導師查詢已同步更新'); } }; }
-    /* 預賽秒數更正（僅系統管理員，4×100 接力用）：支援點號快打 1.12.95、1:12.95 或純秒數 72.95 */
+    /* 預賽秒數更正（僅系統管理員，4×100 接力用）：支援點號快打 1.12.95、1:12.95、純秒數 72.95，或清空留白代表尚未確定 */
     function fixPreMark(ev, e){ if(!canFixCls(ev)) return; const old=preMarkOf(ev, e)||'';
-      modal.value={ title:'修改預賽秒數（'+clsLabel(e.cls)+'）', text:'輸入「'+ev.name+' '+clsLabel(e.cls)+'」的新預賽成績：\n可打 1.12.95、1:12.95 或純秒數 72.95（檢錄頁、導師查詢與司儀台會立刻同步）。', input:old, placeholder:'例：1.12.95 或 72.95', okText:'儲存預賽秒數',
+      modal.value={ title:'修改預賽秒數（'+clsLabel(e.cls)+'）', text:'輸入「'+ev.name+' '+clsLabel(e.cls)+'」的新預賽成績：\n• 可打 1.12.95、1:12.95 或純秒數 72.95\n• 若秒數尚未確定，請把下方框框【清空留白】（或打 -）再按儲存，就會暫時不顯示預賽秒數。', input:old, allowEmpty:true, placeholder:'例：1.12.95（或留白代表尚無預賽秒數）', okText:'儲存預賽秒數',
         onOk:(v)=>{ const raw=String(v||'').trim();
-          if(!raw){ e.preMark=''; log('清除預賽秒數：'+ev.name+' '+clsLabel(e.cls)); toast('已清除預賽秒數'); return; }
-          const sec=parseTimeSec(raw); if(isNaN(sec) || sec<=0){ toast('看不懂時間「'+raw+'」，請輸入如 1.12.95、1:12.95 或 72.95', true); return; }
+          if(!raw || /^[-－—無待定清除0]+$/.test(raw)){ e.preMark='-'; log('清除預賽秒數（待確認）：'+ev.name+' '+clsLabel(e.cls)); toast('已清除預賽秒數，之後確定再補填即可'); return; }
+          const sec=parseTimeSec(raw); if(isNaN(sec) || sec<=0){ toast('看不懂時間「'+raw+'」，請輸入如 1.12.95、1:12.95，或留白代表尚無預賽', true); return; }
           const fmt = sec>=60 ? formatMinSec(sec) : sec.toFixed(2);
           e.preMark = fmt;
           log('更正預賽秒數：'+ev.name+' '+clsLabel(e.cls)+' '+(old||'無')+' → '+fmt);
