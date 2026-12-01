@@ -2108,7 +2108,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <tbody>
               <tr v-for="x in scRows" :key="x.e.id" :class="{shake: scShake && needsMark(scEv,x.e)}">
                 <td data-label="即時名次"><span :class="['place','p'+x.place]">{{ x.place || '—' }}</span></td>
-                <td data-label="班級"><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }}</td>
+                <td data-label="班級"><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></td>
                 <td data-label="姓名" v-if="!scEv.team">{{ x.e.name }} <button v-if="canFixName(scEv)" class="btn btn-sm" style="min-height:32px;padding:2px 8px" @click="fixName(scEv,x.e)" :aria-label="'修改 '+x.e.name+' 的姓名'">✏️ 改姓名</button></td>
                 <td v-if="scEv.cat==='field'" data-label="第一次" style="min-width:94px"><input class="inp num" style="font-size:19px;max-width:100px;padding:6px 8px;text-align:center" placeholder="數字/X/O" :value="tryVal(x.e,0)" @input="onTryInput(scEv,x.e,0,$event.target.value)" :disabled="isLocked(scEv) || x.e.dq || !can('score')"></td>
                 <td v-if="scEv.cat==='field'" data-label="第二次" style="min-width:94px"><input class="inp num" style="font-size:19px;max-width:100px;padding:6px 8px;text-align:center" placeholder="數字/X/O" :value="tryVal(x.e,1)" @input="onTryInput(scEv,x.e,1,$event.target.value)" :disabled="isLocked(scEv) || x.e.dq || !can('score')"></td>
@@ -3650,7 +3650,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201110500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201121900'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4855,7 +4855,7 @@ createApp({
     /* 115 學年度四～六年級 4×100 公尺接力決賽官方預賽成績（依決賽檢錄單，手動修改 e.preMark 時優先以手動為準） */
     const R4_PRE_TIMES = {
       'r4-4-F': { '4-02':'1:17.35', '4-08':'1:16.46', '4-03':'1:16.23', '4-12':'1:11.94', '4-11':'1:13.63', '4-04':'1:16.40' },
-      'r4-4-M': { '4-02':'1:13.38', '4-09':'1:13.00', '4-04':'1:12.95', '4-10':'1:09.71', '4-03':'1:10.71', '4-01':'1:12.97' },
+      'r4-4-M': { '4-02':'1:13.38', '4-09':'1:13.00', '4-08':'1:12.95', '4-10':'1:09.71', '4-03':'1:10.71', '4-01':'1:12.97' },
       'r4-5-F': { '5-11':'1:10.88', '5-06':'1:10.71', '5-02':'1:09.67', '5-04':'1:05.26', '5-03':'1:07.21', '5-01':'1:10.40' },
       'r4-5-M': { '5-08':'1:10.32', '5-10':'1:09.25', '5-05':'1:07.12', '5-09':'1:06.27', '5-02':'1:06.96', '5-07':'1:09.22' },
       'r4-6-F': { '6-12':'1:07.41', '6-05':'1:06.33', '6-03':'1:04.74', '6-04':'1:04.48', '6-11':'1:04.50', '6-08':'1:05.56' },
@@ -4925,6 +4925,19 @@ createApp({
     function fixName(ev, e){ if(!canFixName(ev)) return; const old=e.name||'';
       modal.value={ title:'修改姓名（'+clsLabel(e.cls)+'）', text:'「'+ev.name+'」裡的「'+old+'」要改成什麼？只改姓名，成績與名次不變。', input:old, placeholder:'輸入正確姓名', okText:'儲存姓名',
         onOk:(v)=>{ const name=String(v||'').trim(); if(!name || name===old) return; e.name=name; log('修正姓名：'+ev.name+' '+clsLabel(e.cls)+' '+old+' → '+name); toast('已改成「'+name+'」，看板與成績查詢已更新'); } }; }
+    /* 班級打錯（僅系統管理員）：直接改班級，保留道次、衣服顏色、預賽秒數與成績，並留紀錄 */
+    function canFixCls(ev){ return !!ev && (!FORMAL || (fb.admin && !previewing.value)); }
+    function fixCls(ev, e){ if(!canFixCls(ev)) return; const old=e.cls||'', oldLbl=clsLabel(old);
+      modal.value={ title:'修改班級（'+ev.name+'）', text:'要把「'+(e.lane?'第'+e.lane+'道 ':'')+oldLbl+(e.name?' '+e.name:'')+'」改成哪一班？\n可直接輸入如 '+ev.grade+'08 或 '+ZH[ev.grade]+'年八班（道次、顏色與成績都會保留）。', input:oldLbl, placeholder:'例：'+ev.grade+'08 或 '+ZH[ev.grade]+'年八班', okText:'儲存班級',
+        onOk:(v)=>{ const raw=String(v||'').trim(); if(!raw) return; const nw=parseCls(raw, ev.grade);
+          if(!nw){ toast('看不懂班級「'+raw+'」，請輸入如 '+ev.grade+'08 或 '+ZH[ev.grade]+'年八班', true); return; }
+          if(+nw.split('-')[0]!==ev.grade){ toast('這是'+ZH[ev.grade]+'年級的項目，請輸入'+ZH[ev.grade]+'年級的班級', true); return; }
+          if(nw===old) return;
+          if(ev.team && (ev.entries||[]).some(x=>x!==e && x.cls===nw)){ toast('這組名單裡已經有 '+clsLabel(nw)+' 了', true); return; }
+          const prevPre = preMarkOf(ev, e); if(prevPre && !e.preMark) e.preMark = prevPre;
+          e.cls = nw;
+          log('更正班級：'+ev.name+' '+oldLbl+' → '+clsLabel(nw));
+          toast('已改成「'+clsLabel(nw)+'」，檢錄與導師查詢已同步更新'); } }; }
     function askReopen(ev){ if(!need('publish')) return; modal.value={ title:'申請修改「'+ev.name+'」', text:'已公布的成績要修改，請寫明原因，系統會留下紀錄。', input:'', placeholder:'例：第2名與第3名秒數登錄顛倒', okText:'退回重新登錄', onOk:(reason)=>{ ev.status='review'; log('申請修改已公布成績：'+ev.name+'（原因：'+reason+'）'); bc('flow','大會報告：'+ev.name+' 成績重新核對中，正確成績稍後公布。'); toast('已改為待審核，請重新登錄或確認'); scEvId.value=ev.id; } }; }
 
     /* ----- 司儀 ----- */
@@ -6346,7 +6359,7 @@ createApp({
       isR4Cls, isR4Done, r4FinalsOf, r4GroupLabel, r4ShortLabel, isR4Ev, r4RosterOf, r4LineText, r4Classes, r4Done, r4Missing, r4ExGrade, r4Open, r4ShownClasses, r4RemindText, r4ExportRows, r4Draft, r4Tried, r4Paste, r4PasteParsed, applyR4Paste, r4Next, submitR4, loadR4Draft,
       parseTimeSec, formatMinSec, isTimeEv, useTimeMode, penaltySec, effVal, normTimeInput, normPreMark, preMarkOf, announceLanes,
       SHORT, arOpen, homeroomDraft, homeroomRows, homeroomLogins, saveHomeroom, myHomeroom, onHrInput, cd, pad, insertOpen, openInsert, promptGroup, promptNext, scriptState, jumpScripts, ringLong, toggleRing, refOk, refChanged, confirmRef, needRef, doneTab, doneShown, restoreBc, scriptLib, scriptsOf, scriptGroups, nextScriptGroup, sf, editScript, saveScript, removeScript, moveScript, queueScript, sPaste, sParsed, importScripts, canBc, pushState, registerPush, testAllMyDevices, noNameGuests, setGuestName, gEdit, toggleGEdit, STATUS_FLOW, toneOf, toneRow, NOTICE_TPL, NOTICE_TO, mcNotify, ntText, ntTo, ntAlsoMc, noticeOpen, canReceive, myNotices, unreadNotices, isUnread, markRead, sendNoticeForm, withdrawNotice, notifySupported, notifyPerm, askNotify, testNotify, soundOn, voiceOn, toggleSound, toggleVoice, isIOS, isStandalone, UNIT_OPTS, CAT_NAME, evGroups, unitLabel, evForm, openEvForm, evFormPreview, saveEvForm, deleteEvGroup, evChecks, jumpCheck, jumpRow, showDoneTl, tlDoneN, tlPick, toggleTlEv, evWarnN, evInfoN, evCheckOpen, REPORT_TPL, PLACE_TPL, bcCat, useTpl, slotKey, nextSlot, previewing, isOpenR, canWithdrawR, canWithdrawB, withdrawReport, withdrawBc, printHere, shareHere, gate, canSee, homePage, fullResults, imSheetPlan, pn, maskName, maskOn, RES_GRADES, resGrade, resQ, resOpen, resHit, resultsShown, resRows, ICON, SDESC, VERB, RICON, SHARE_OPTS, ROLE_CATS, LOGO, logoOk, otherOpen, myWork, commonPages, otherGroups, otherCount, roleName, isPublicView, whoName, startCards, statusText, shareTarget, shareUrl, sharePage, moreEl, closeMore,
-      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, unarrive, undoBatch, downloadTemplate,
+      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, unarrive, undoBatch, downloadTemplate,
       OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
       roleObj, myPages, navPages, myTasks, dateLabel, go, badge, kpi, ask, modalOk, clsLabel,
       ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, reviewEvents, publishedEvents, latestPublished, checkinEvents,
