@@ -3582,7 +3582,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201100000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201100500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3667,7 +3667,7 @@ const PLACE_TPL = ['檢錄處','司令台','起跑區','終點','頒獎台','東
 /* 身分與分工：pages＝這組要用的頁面；duty＝總控台「分工表」的說明 */
 const ROLES = [
   { id:'control', name:'總控（司令台）',  pages:['home','board','mc','live','accounts'], duty:'整場主控：按流程「開始／完成」、流程延誤通知、掌握各組進度（建議由總幹事或其指定的人坐鎮司令台）' },
-  { id:'record',  name:'紀錄組',          pages:['review','import','export','board','config','accounts','home'], duty:'系統管理員：審核並公布成績、匯入匯出資料、獎狀名單、上網公告；總控不在時可代為控制流程' },
+  { id:'record',  name:'紀錄組',          pages:['review','board'], duty:'審核並公布比賽成績（系統管理員另具總控、匯入匯出、設定與帳號管理功能）' },
   { id:'sport',   name:'體育組・裁判組',  pages:['checkin','score','config','board'], duty:'登錄比賽成績、訂定積分辦法' },
   { id:'checkin', name:'檢錄組',          pages:['checkin','board'], duty:'檢錄點名、呼叫第二次檢錄' },
   { id:'mc',      name:'廣播組（司儀）',  pages:['mc','board'], duty:'照系統產生的播報稿廣播，唸完按「已播報」' },
@@ -4100,7 +4100,7 @@ createApp({
       }catch(e){}
     }
     window.addEventListener('storage', e=>{ if(!FORMAL && e.key===KEY && e.newValue){ try{ applying=true; st.value=migrate(JSON.parse(e.newValue)); nextTick(()=>{ applying=false; }); }catch(err){ applying=false; } } });
-    watch(role, v=>{ try{ localStorage.setItem(KEY+'-role', v); }catch(e){} navMode.value=['control','record'].includes(v)?'all':'mine'; otherOpen.value=['control','record'].includes(v); if(page.value!=='feedback' && page.value!=='start' && (FORMAL ? !canSee(page.value) : !roleObj.value.pages.includes(page.value))) go('start'); });
+    watch(role, v=>{ try{ localStorage.setItem(KEY+'-role', v); }catch(e){} const isAll=v==='control' || (FORMAL ? fb.admin : v==='record'); navMode.value=isAll?'all':'mine'; otherOpen.value=isAll; if(page.value!=='feedback' && page.value!=='start' && (FORMAL ? !canSee(page.value) : !roleObj.value.pages.includes(page.value))) go('start'); });
 
     /* ----- 頁面切換（網址 #名稱，可直接分享某一頁） ----- */
     const validPage = p => PAGES.some(x=>x.id===p);
@@ -4110,6 +4110,7 @@ createApp({
 
     const roleObj = computed(()=>{
       const one=ROLES.find(r=>r.id===role.value)||ROLES[1];
+      if(FORMAL && fb.admin && !previewing.value) return Object.assign({}, one, { pages:['review','import','export','board','config','accounts','home'] });
       if(!(FORMAL && fb.user && !fb.admin && fb.myRoles.length>1)) return one;
       const rs=fb.myRoles.map(id=>ROLES.find(r=>r.id===id)).filter(Boolean); const work=rs.filter(r=>r.id!=='teacher');
       const pages=[]; rs.forEach(r=>r.pages.forEach(p=>{ if(!pages.includes(p)) pages.push(p); }));
@@ -4120,13 +4121,13 @@ createApp({
     const navGroups = computed(()=>PAGE_GROUPS.map(g=>({ name:g.name, pages:g.pages.filter(id=>navMode.value==='all' || roleObj.value.pages.includes(id) || id==='feedback').map(id=>PAGES.find(p=>p.id===id)) })).filter(g=>g.pages.length));
     /* 左側選單：我的工作＝這組的頁面（照 ROLES 裡的順序）；大家都會用＝看板、直播、通報；其餘收在「其他頁面」 */
     const pg = id => PAGES.find(p=>p.id===id);
-    /* 正式版：未登入只看公開頁；登入後看自己組別的頁面；管理員、總控、紀錄組看全部。體驗版全部可看（方便試用） */
+    /* 正式版：未登入只看公開頁；登入後看自己組別的頁面；系統管理員與總控看全部（一般紀錄組僅看審核公布與自身組別，避免畫面繁雜）。體驗版全部可看（方便試用） */
     function canSee(id){
       if(id==='start') return !isPublicView.value; // 家長觀眾不需要首頁，直接看大會看板
       if(!FORMAL || PUBLIC_PAGES.includes(id)) return true;
       if(!fb.user) return false;
       const rs = previewing.value ? [role.value] : fb.myRoles;
-      if((fb.admin && !previewing.value) || rs.some(r=>['control','record'].includes(r))) return true;
+      if((fb.admin && !previewing.value) || rs.includes('control')) return true;
       if(id==='feedback' || id==='teacher') return true;
       if(id==='reports') return can('report');
       if(id==='overlay') return roleObj.value.pages.includes('live');
@@ -6091,14 +6092,14 @@ createApp({
       fUnsubs.push(listenArr('gifts', fdb.collection('gifts')));
       fUnsubs.push(listenArr('stations', fdb.collection('stations')));
       if(fb.user){ fUnsubs.push(listenArr('reports', fdb.collection('reports').orderBy('ts','desc').limit(300))); fUnsubs.push(listenArr('equip', fdb.collection('equip'))); fUnsubs.push(listenMap('lunch', fdb.collection('lunch'), (id,d)=>{ if(d) st.value.lunch[id]=d; else delete st.value.lunch[id]; })); }
-      if(fb.user && (fb.admin || fb.myRoles.some(r=>['medic','control','record'].includes(r)))) fUnsubs.push(listenArr('medical', fdb.collection('medical')));
+      if(fb.user && (fb.admin || fb.myRoles.some(r=>['medic','control'].includes(r)))) fUnsubs.push(listenArr('medical', fdb.collection('medical')));
       // 司儀稿與通知：最近 200 則（看紀錄用，舊的離開範圍時保留）＋所有「還沒唸」的稿子（不限數量，避免被新紀錄擠掉）
       fUnsubs.push(listenArr('broadcasts', fdb.collection('broadcasts').orderBy('ts','desc').limit(200), { keep:true }));
       fUnsubs.push(listenArr('broadcasts', fdb.collection('broadcasts').where('done','==',false), { onLeave:b=>{ if(!b.done){ b.done=true; } } }));
       fUnsubs.push(listenMap('meta', fdb.collection('meta'), (id,d)=>{ if(!d) return; if(id==='settings') st.value.settings=d; else if(id==='live') st.value.live=Object.assign(liveDefault(), d); else if(id==='flow') st.value.delayMin=d.delayMin||0; else if(id==='homeroom') homeroomText.value=d.text||''; }));
       if(fb.user) fUnsubs.push(listenMap('allrun', fdb.collection('allrun'), (id,d)=>{ if(String(id).startsWith('r4_')){ const c=String(id).slice(3); if(d) st.value.relay4[c]=d; else delete st.value.relay4[c]; } else { if(d) st.value.allrun[id]=arDec(d); else delete st.value.allrun[id]; } }));
       fUnsubs.push(fdb.collection('allrunPub').onSnapshot(snap=>{ snap.docChanges().forEach(ch=>{ const id=ch.doc.id; if(id.startsWith('r4_')){ const c=id.slice(3); if(ch.type==='removed') delete pubRelay4[c]; else pubRelay4[c]=ch.doc.data(); } else { if(ch.type==='removed') delete pubAllrun[id]; else pubAllrun[id]=arDec(ch.doc.data()); } }); }, ()=>{}));
-      if(fb.user && (fb.admin || fb.myRoles.some(r=>['record','control'].includes(r)))){
+      if(fb.user && (fb.admin || fb.myRoles.includes('control'))){
         fUnsubs.push(listenArr('logs', fdb.collection('logs').orderBy('ts','desc').limit(300)));
         fUnsubs.push(fdb.collection('devices').onSnapshot(s=>{ fb.devices=s.docs.map(d=>{ const x=d.data(); return Object.assign({ id:d.id }, x, { tsMs: x.ts && x.ts.toMillis ? x.ts.toMillis() : 0 }); }); }, ()=>{}));
       }
