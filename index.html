@@ -7,6 +7,7 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0E4D8C">
+<meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="運動會通報">
@@ -47,8 +48,9 @@
    ▶ 接手的老師：要換顏色，只要改這一段色票即可。
    ========================================================= */
 :root{
-  /* 運動會配色：天空藍（主色）、跑道橘、草地綠、陽光黃 */
-  --bg:#F5F3EC; --surface:#FFFFFF; --surface2:#EEF1EC; --ink:#13263A; --ink2:#4A5B6B; --line:#DBE1DA;
+  /* 運動會明亮白底配色（固定淺色，不跟隨手機深色模式，確保戶外與手機清晰易讀） */
+  color-scheme:light only;
+  --bg:#F7F9FC; --surface:#FFFFFF; --surface2:#F0F4F8; --ink:#13263A; --ink2:#4A5B6B; --line:#D5DEE8;
   --brand:#1565B5; --brand-ink:#FFFFFF; --brand-soft:#E1EEFA;
   --sky-a:#0E4D8C; --sky-b:#1C80CF; --sun:#FFC21A; --track:#C44A1A; --track-ink:#FFFFFF; --track-soft:#FCE9DF; --grass:#2E8A45; --grass-soft:#E2F3E6;
   --ok:#157A3A; --ok-soft:#DCF1E3; --warn:#9A5400; --warn-soft:#FAEBD1; --bad:#B42318; --bad-soft:#FBE2DF;
@@ -58,18 +60,6 @@
   --f-num:"Barlow Condensed","Noto Sans TC","Arial Narrow",sans-serif;
   --r:16px; --shadow:0 1px 2px rgba(19,38,58,.05), 0 4px 14px rgba(19,38,58,.05);
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0B1520; --surface:#122030; --surface2:#182B3C; --ink:#E5EDF5; --ink2:#9DB1C3; --line:#28394A;
-  --brand:#5AB4F0; --brand-ink:#04121C; --brand-soft:#123349;
-  --track:#F08A5D; --track-ink:#1A0A03; --track-soft:#3A2016; --grass:#5ACB78; --grass-soft:#10301E;
-  --ok:#4ADE80; --ok-soft:#10301E; --warn:#F5B94A; --warn-soft:#332410; --bad:#F87171; --bad-soft:#3A1717;
-  --gold:#E2B93B; --silver:#A9B6C4; --bronze:#D49463; --shadow:none; color-scheme:dark; } }
-:root[data-theme="dark"]{
-  --bg:#0B1520; --surface:#122030; --surface2:#182B3C; --ink:#E5EDF5; --ink2:#9DB1C3; --line:#28394A;
-  --brand:#5AB4F0; --brand-ink:#04121C; --brand-soft:#123349;
-  --track:#F08A5D; --track-ink:#1A0A03; --track-soft:#3A2016; --grass:#5ACB78; --grass-soft:#10301E;
-  --ok:#4ADE80; --ok-soft:#10301E; --warn:#F5B94A; --warn-soft:#332410; --bad:#F87171; --bad-soft:#3A1717;
-  --gold:#E2B93B; --silver:#A9B6C4; --bronze:#D49463; --shadow:none; color-scheme:dark; }
 
 html{ -webkit-text-size-adjust:100%; }
 body{ background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:18px; line-height:1.6; }
@@ -245,8 +235,6 @@ fieldset{ min-width:0; }
 .btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
 .btn-primary{ background:var(--brand); color:var(--brand-ink); border-color:transparent; }
 .btn-ok{ background:var(--ok); color:#fff; border-color:transparent; }
-:root[data-theme="dark"] .btn-ok{ color:#04140A; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .btn-ok{ color:#04140A; } }
 .btn-bad{ background:var(--surface); color:var(--bad); border-color:var(--bad); }
 .btn-sm{ min-height:40px; padding:0 12px; font-size:16px; border-radius:10px; }
 .btn-big{ min-height:60px; font-size:20px; padding:0 24px; }
@@ -260,12 +248,8 @@ label.lbl{ display:block; font-size:16px; font-weight:700; color:var(--ink2); ma
 .st-checkin{ background:var(--warn-soft); color:var(--warn); }
 .st-running{ background:var(--brand-soft); color:var(--brand); }
 .st-review{ background:#F3E8FF; color:#6B21A8; }
-:root[data-theme="dark"] .st-review{ background:#2A1840; color:#D8B4FE; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .st-review{ background:#2A1840; color:#D8B4FE; } }
 .st-published{ background:var(--ok-soft); color:var(--ok); }
 .st-awarded{ background:#FFF4CC; color:#6B4E00; }
-:root[data-theme="dark"] .st-awarded{ background:#3A2E08; color:#F5D36B; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .st-awarded{ background:#3A2E08; color:#F5D36B; } }
 .tag-todo{ background:var(--warn-soft); color:var(--warn); }
 .note{ border-left:4px solid var(--warn); background:var(--warn-soft); padding:10px 14px; border-radius:0 10px 10px 0; font-size:16px; }
 .note-info{ border-left-color:var(--brand); background:var(--brand-soft); }
@@ -3582,7 +3566,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261201100500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201102800'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
