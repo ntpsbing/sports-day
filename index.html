@@ -3582,7 +3582,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261130190800'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261201100000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5685,8 +5685,20 @@ createApp({
       const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheetFrom(rows,[12,8,8,12,14,12]), '全員賽跑');
       saveBlob('全員賽跑名單_'+label+'.xlsx', new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])); }
     function openInAppHelp(){ const url=location.origin+location.pathname; const android=/Android/i.test(navigator.userAgent||'');
-      modal.value={ okText: android ? '用 Chrome 打開' : '複製網址', text: '📱 請改用 Safari 或 Chrome 打開\n\n'+(android ? '你現在是在 App 裡面開網頁，Google 不讓這裡登入學校帳號。\n\n按「用 Chrome 打開」就會跳到 Chrome；或按右上角「⋮」→「用瀏覽器開啟」。' : '你現在是在 App 裡面開網頁，Google 不讓這裡登入學校帳號。\n\n請按右下角（或右上角）的「⋯」或「分享」→「用 Safari 開啟」。\n也可以按「複製網址」，貼到 Safari。'),
+      modal.value={ title:'請改用 Safari 或 Chrome 打開', okText: android ? '用 Chrome 打開' : '複製網址', text: '📱 你現在是在 App 裡面開網頁，Google 不讓這裡登入學校帳號。\n\n'+(android ? '按「用 Chrome 打開」就會跳到 Chrome；或按右上角「⋮」→「用瀏覽器開啟」。' : '請按右下角（或右上角）的「⋯」或「分享」→「用 Safari 開啟」。\n也可以按「複製網址」，貼到 Safari。'),
         onOk:()=>{ if(android){ location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'; } else { try{ navigator.clipboard.writeText(url).then(()=>toast('已複製網址，請貼到 Safari'),()=>toast(url)); }catch(e){ toast(url); } } } }; }
+    function openPopupHelp(fromRedir){
+      const ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/i.test(ua), android=/Android/i.test(ua);
+      const lead = fromRedir
+        ? '剛才 Google 登入回來時，被手機瀏覽器的隱私／擋彈窗設定清掉了，所以畫面仍停在「家長・觀眾」。\n\n'
+        : '手機瀏覽器把 Google 登入視窗擋住了，所以還沒完成登入（畫面才會停在「家長・觀眾」）。\n\n';
+      const steps = ios
+        ? '【iPhone Safari 解法】\n1. 若畫面出現「已阻擋彈出式視窗」，請直接按「允許」。\n2. 或到 iPhone「設定 → App → Safari」：\n   • 關閉「阻擋彈出式視窗」\n   • 若仍跳回家長畫面，請一併暫時關閉「防止跨網站追蹤」\n3. 設定好後回到這裡，按下方「我已允許，重新登入」。\n（小提醒：不要用無痕分頁，並請先在 Safari 一般分頁登入）'
+        : android
+        ? '【Android Chrome 解法】\n1. 若畫面下方出現「已封鎖彈出式視窗」，請點「一律顯示」。\n2. 或點右上角「⋮ → 設定 → 網站設定 → 彈出式視窗與重新導向 → 允許」。\n3. 設定好後回到這裡，按下方「我已允許，重新登入」。\n（小提醒：不要用無痕分頁）'
+        : '【瀏覽器解法】\n1. 請點網址列右側的「已封鎖彈出式視窗」圖示，選擇「一律允許」。\n2. 允許後按下方「我已允許，重新登入」。';
+      modal.value={ title:'🔓 請先允許彈出式視窗再登入', okText:'我已允許，重新登入', text: lead + steps, onOk:()=>{ signIn(); } };
+    }
     /* 頁首選單的「下載 Excel」：導師頁＝本班全員賽跑；成績單列印（全員賽跑）＝目前選的年級；成績查詢（工作人員）＝畫面上的班級 */
     const pageXlsx = computed(()=>{
       if(page.value==='teacher' && tCls.value) return { label:'下載 Excel', run:()=>{ if(!st.value.allrun[tCls.value]){ toast('全員賽跑名單送出後，才能下載 Excel',true); return; } downloadArXlsx([tCls.value], clsLabel(tCls.value)); } };
@@ -6123,17 +6135,36 @@ createApp({
         fauth=firebase.auth(); if(window.FB_EMULATOR) fauth.useEmulator('http://127.0.0.1:9099');
         subscribeAll();
         fauth.onAuthStateChanged(async u=>{
+          if(u){ try{ sessionStorage.removeItem(KEY+'-redir'); }catch(e){} }
           const dom=window.SCHOOL_DOMAIN;
           if(u && dom && !String(u.email||'').toLowerCase().endsWith('@'+dom)){ toast('請用學校帳號（@'+dom+'）登入',true); await fauth.signOut(); return; }
           if(u && window.STAFF_PATTERN){ const em=String(u.email||'').toLowerCase(); const adm=(window.ADMIN_EMAILS||[]).map(x=>String(x).toLowerCase()).includes(em);
             if(!adm && !new RegExp(window.STAFF_PATTERN,'i').test(em)){ let ok=false; try{ ok=(await fref('roles',em).get()).exists; }catch(e){} if(!ok){ toast('本系統限教職員帳號登入（學生帳號無法使用），家長觀眾請直接看大會看板',true); await fauth.signOut(); return; } } }
           fb.user=u?{ email:u.email, name:u.displayName }:null; fb.email=u?u.email:''; await loadRole(); subscribeAll(); beat();
         });
+        /* 檢查跳轉登入（Redirect）回來是否被 Safari ITP / 擋彈窗清掉狀態 */
+        let redirAt=0; try{ redirAt=Number(sessionStorage.getItem(KEY+'-redir')||0); }catch(e){}
+        if(redirAt && Date.now()-redirAt < 120000){
+          fauth.getRedirectResult().then(res=>{
+            if(res && res.user){ try{ sessionStorage.removeItem(KEY+'-redir'); }catch(e){} return; }
+            setTimeout(()=>{ if(!fb.user){ try{ sessionStorage.removeItem(KEY+'-redir'); }catch(e){} openPopupHelp(true); } }, 1500);
+          }).catch(()=>{ try{ sessionStorage.removeItem(KEY+'-redir'); }catch(e){} if(!fb.user) openPopupHelp(true); });
+        }
       }catch(e){ fb.err='正式版連線設定有誤：'+e.message; }
     }
-    /* 其他 App 內建瀏覽器（Facebook、IG、Messenger、微信，或 LINE 沒轉成功）：Google 會擋登入，先請老師改用 Safari／Chrome */
-    const IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK/i.test(navigator.userAgent||'');
-    function signIn(){ if(IN_APP){ openInAppHelp(); return; } const p=new firebase.auth.GoogleAuthProvider(); if(window.SCHOOL_DOMAIN) p.setCustomParameters({ hd:window.SCHOOL_DOMAIN, prompt:'select_account' }); fauth.signInWithPopup(p).catch(e=>{ const c=e&&e.code; if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-environment') fauth.signInWithRedirect(p); else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request') toast('登入失敗：'+(c||''),true); }); }
+    /* 其他 App 內建瀏覽器（Facebook、IG、Messenger、微信、Google App，或 LINE 沒轉成功）：Google 會擋登入，先請老師改用 Safari／Chrome */
+    const IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK|\bGSA\//i.test(navigator.userAgent||'');
+    function signIn(){
+      if(IN_APP){ openInAppHelp(); return; }
+      const p=new firebase.auth.GoogleAuthProvider();
+      if(window.SCHOOL_DOMAIN) p.setCustomParameters({ hd:window.SCHOOL_DOMAIN, prompt:'select_account' });
+      fauth.signInWithPopup(p).catch(e=>{
+        const c=e&&e.code;
+        if(c==='auth/popup-blocked'){ openPopupHelp(false); }
+        else if(c==='auth/operation-not-supported-in-environment'){ try{ sessionStorage.setItem(KEY+'-redir', String(Date.now())); }catch(err){} fauth.signInWithRedirect(p); }
+        else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request') toast('登入失敗：'+(c||''),true);
+      });
+    }
     function signOut(){ if(fauth) fauth.signOut(); }
     async function initFormal(){
       if(!fb.admin){ toast('只有系統管理員可以建立正式資料',true); return; }
