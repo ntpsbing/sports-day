@@ -1794,13 +1794,18 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
                 <div style="font-weight:900;font-size:20px" class="mb-1">{{ ZH[g] }}年級</div>
                 <div class="flex flex-col gap-1">
                   <div class="standrow" v-for="(r,i) in (standings[g]||[]).slice(0, st.settings.scoring.champTop||3)" :key="r.cls">
-                    <b class="num" :style="'font-size:22px;color:'+(i===0?'var(--sun)':'#fff')">{{ i===0 ? '🏆' : i+1 }}</b>
+                    <b class="num" :style="'font-size:22px;color:'+(i===0?'var(--sun)':'#fff')">{{ i+1 }}</b>
                     <span style="font-weight:700;white-space:nowrap">{{ clsLabel(r.cls) }}</span>
                     <div><div class="sb" :style="{width: barW(r.pts, g)+'%'}"></div></div>
                     <b class="num" style="font-size:22px;text-align:right;white-space:nowrap">{{ r.pts }}<small style="font-size:13px;font-weight:700;opacity:.85;margin-left:2px">分</small></b>
                   </div>
                 </div>
               </div>
+            </div>
+            <div v-if="grandChamp.length" class="mt-3" style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);border:2px solid var(--sun);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
+              <b style="font-size:22px;color:var(--sun)">🏆 總冠軍</b>
+              <span class="small" style="opacity:.9">{{ grandLabel }}合併比，全部項目積分最高（只有一名）</span>
+              <b v-for="r in grandChamp" :key="r.cls" style="font-size:22px">{{ clsLabel(r.cls) }}　<span class="num">{{ r.pts }}</span><small style="font-size:13px;margin-left:2px">分</small></b>
             </div>
           </div>
 
@@ -2621,11 +2626,18 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <table class="sh-tbl">
               <thead><tr><th style="width:92px">名次</th><th style="width:120px">班級</th><th>總積分</th><th class="sh-sign" v-if="sheetOpt.sign">領獎</th></tr></thead>
               <tbody><tr v-for="r in c.rows" :key="r.cls">
-                <td><span :class="['sh-place', r.place<=3 ? 'p'+r.place : '']">{{ r.place===1 ? '總冠軍' : '第'+ZH[r.place]+'名' }}</span></td>
+                <td><span :class="['sh-place', r.place<=3 ? 'p'+r.place : '']">第{{ ZH[r.place] }}名</span></td>
                 <td class="sh-cls">{{ clsLabel(r.cls) }}</td><td class="sh-mark">{{ r.pts }} 分</td>
                 <td class="sh-sign" v-if="sheetOpt.sign"><span class="sh-chk" aria-hidden="true"></span></td></tr></tbody>
             </table>
           </div></div>
+          <div v-if="grandChamp.length" class="sh-ev" style="margin-top:3mm">
+            <div class="sh-ev-h"><span class="n">🏆 總冠軍<span class="sh-tag team">{{ grandLabel }}合併</span></span><span class="small" style="color:#46596B;font-weight:700">全部項目積分最高・只有一名</span></div>
+            <table class="sh-tbl">
+              <thead><tr><th style="width:92px">名次</th><th style="width:120px">班級</th><th>總積分</th><th class="sh-sign" v-if="sheetOpt.sign">領獎</th></tr></thead>
+              <tbody><tr v-for="r in grandChamp" :key="r.cls"><td><span class="sh-place p1">總冠軍</span></td><td class="sh-cls">{{ clsLabel(r.cls) }}</td><td class="sh-mark">{{ r.pts }} 分</td><td class="sh-sign" v-if="sheetOpt.sign"><span class="sh-chk" aria-hidden="true"></span></td></tr></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="sh-foot"><span v-if="sheetOpt.kind==='program'">流程如有延誤，以司令台廣播為準</span><span v-else>⚠ 內含學生全名，僅供工作人員使用　頒獎組核對：＿＿＿＿＿＿　紀錄組：＿＿＿＿＿＿</span><span>本表由運動會即時通報系統產生</span></div>
@@ -3742,7 +3754,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261202163000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261202170000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3966,7 +3978,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
-  { id:'n20261202c', roles:['control','record','sport','mc','award'], page:'home', title:'賽程更新：三年級 60 公尺改到運動會當天、總錦標第一名稱「總冠軍」', text:'會前賽只剩四、五、六年級男女 60 公尺；三年級男女 60 公尺改到 12/5 當天「60、100公尺決賽」時段比；當天 4×100 接力剩五、六年級男女。總錦標（五、六年級，全部項目積分合計）第一名顯示為「🏆 總冠軍」。預演安全還原只清當天還沒公布的測試成績，已公布的成績一律保留最新版本。' },
+  { id:'n20261202c', roles:['control','record','sport','mc','award'], page:'home', title:'賽程更新：三年級 60 公尺改到運動會當天；新增「🏆 總冠軍」', text:'會前賽只剩四、五、六年級男女 60 公尺；三年級男女 60 公尺改到 12/5 當天「60、100公尺決賽」時段比；當天 4×100 接力剩五、六年級男女。分兩種獎：①總錦標——五、六年級各自排名（照舊）；②總冠軍——五、六年級合在一起比，全部項目積分最高的一班，只有一名。看板、總錦標成績單、閉幕頒獎梯次、公告都會出現。預演安全還原只清當天還沒公布的測試成績，已公布的成績一律保留最新版本。' },
   { id:'n20261202b', roles:['record','doc','control','sport'], page:'export', title:'📋 公布欄用：排名與班級積分（A4 橫式）', text:'「匯出與列印」多一個「📋 公布欄（橫式）」：每個年級兩張——各項目前六名（男生組、女生組左右並排，含積分）和班級積分表（男女合計、總積分、名次），字大好抄到大公布欄。可印黑白／彩色、存 PDF 或下載 Excel；只算已公布的項目，新成績公布後重印就是最新的。' },
   { id:'n20261202a', roles:['control','record'], page:'home', title:'↩ 多按了「開始」可以退回上一步', text:'流程「進行中」的項目多了一顆「↩ 退回上一步」：按一下，這一項回到「未開始」，原本在跑的那一項回到「進行中」，司儀台上這次送出、還沒唸的稿子也會自動撤回。不小心按到「完成」被帶到下一項，也用這顆退回。' },
   { id:'n20261128a', roles:['sport','checkin','mc','record','control'], page:'score', title:'⏱️ 接力全面支援「分:秒」、違規加秒、備註與 4×100 預賽秒數', text:'4×100 與大隊接力成績欄支援半形「1:10.36」、全形「1：10.36」、「5:32.45」與純秒數自動換算；新增「違規加秒」與「備註（例：第2棒踩線）」自動計算加秒後名次（不需誤勾棄權/取消資格）。檢錄頁也支援填入 4×100 預賽秒數並一鍵送出給司儀台播報。' },
@@ -4556,6 +4568,10 @@ createApp({
       for(let g=1; g<=6; g++){ const arr=[]; for(let c=1;c<=(st.value.settings.classes[g]||0);c++){ const id=clsId(g,c); arr.push({ cls:id, pts:Math.round((pts[id]||0)*10)/10 }); } arr.sort((a,b)=>b.pts-a.pts); out[g]=arr; }
       return out;
     });
+    /* 總冠軍：參加總錦標的年級（五、六年級）合在一起比，全部項目積分最高的一班（只有一名；同分就並列） */
+    const grandLabel = computed(()=>st.value.settings.scoring.grades.map(g=>ZH[g]).join('、')+'年級');
+    const grandChamp = computed(()=>{ const all=[]; st.value.settings.scoring.grades.forEach(g=>(standings.value[g]||[]).forEach(r=>all.push(r)));
+      const mx=Math.max(0, ...all.map(r=>r.pts)); return mx>0 ? all.filter(r=>r.pts===mx) : []; });
     function barW(p,g){ const mx=(standings.value[g]||[])[0]; return mx && mx.pts ? Math.max(4, p/mx.pts*100) : 4; }
     function classPts(c){ const g=+String(c).split('-')[0]; const r=(standings.value[g]||[]).find(x=>x.cls===c); return r?r.pts:0; }
     function classRank(c){ const g=+String(c).split('-')[0]; const i=(standings.value[g]||[]).findIndex(x=>x.cls===c); return i>=0 && classPts(c)>0 ? i+1 : 0; }
@@ -5290,7 +5306,7 @@ createApp({
     const readyBatchObj = computed(()=>st.value.batches.find(b=>b.status==='ready')||null);
     function batchTime(b){ const t=st.value.timeline.find(x=>x.id===b.tl); return t ? tlTime(t) : ''; }
     function winnersOf(b){
-      if(b.champ){ const sc=st.value.settings.scoring; const out=[]; sc.grades.forEach(g=>(standings.value[g]||[]).slice(0,sc.champTop).forEach((r,i)=>out.push({ key:'c'+r.cls, label:ZH[g]+'年級總錦標', ev:ZH[g]+'年級總錦標', place:i+1, cls:r.cls, name:r.pts+'分' }))); return out; }
+      if(b.champ){ const sc=st.value.settings.scoring; const out=[]; sc.grades.forEach(g=>(standings.value[g]||[]).slice(0,sc.champTop).forEach((r,i)=>out.push({ key:'c'+r.cls, label:ZH[g]+'年級總錦標', ev:ZH[g]+'年級總錦標', place:i+1, cls:r.cls, name:r.pts+'分' }))); grandChamp.value.forEach(r=>out.push({ key:'gc'+r.cls, label:'總冠軍', ev:'總冠軍（'+grandLabel.value+'合併）', place:1, cls:r.cls, name:r.pts+'分' })); return out; }
       const out=[]; b.eventIds.forEach(id=>{ const e=st.value.events.find(x=>x.id===id); if(e && isPub(e)) ranked(e).forEach(x=>{ if(x.place && x.place<=e.awardTop) out.push({ key:e.id+x.e.id, label:e.name, ev:e.name, place:x.place, cls:x.e.cls, name:x.e.name }); }); }); return out;
     }
     /* ----- 成績單列印 ----- */
@@ -5847,7 +5863,9 @@ createApp({
     const totalRows = computed(()=>{ const rows=[['項目','名次','班級','姓名','成績','狀態']]; st.value.events.filter(e=>e.status!=='none').sort((a,b)=>a.order-b.order).forEach(ev=>ranked(ev).forEach(x=>rows.push([ev.name, x.place||(x.e.dq?'棄權/犯規':'—'), clsLabel(x.e.cls), x.e.name, fmtMark(ev,x.e), STATUS[ev.status].slice(2)]))); return rows; });
     const postScope = ref('champ');
     function postEvents(){ if(postScope.value==='latest') return publishedEvents.value.slice(0,5); if(postScope.value==='champ') return []; const e=st.value.events.find(x=>x.id===postScope.value); return e?[e]:[]; }
-    function champLines(medal){ const sc=st.value.settings.scoring; return sc.grades.map(g=>ZH[g]+'年級：'+(standings.value[g]||[]).slice(0,sc.champTop).map((r,i)=>(i===0 ? (medal?'🏆總冠軍 ':'總冠軍 ') : (medal?['🥇','🥈','🥉'][i]||'':'第'+ZH[i+1]+'名 '))+clsLabel(r.cls)+'（'+r.pts+'分）').join(medal?' ':'、')).join('\n'); }
+    function champLines(medal){ const sc=st.value.settings.scoring; const gc=grandChamp.value;
+      return sc.grades.map(g=>ZH[g]+'年級：'+(standings.value[g]||[]).slice(0,sc.champTop).map((r,i)=>(medal?['🥇','🥈','🥉'][i]||'':'第'+ZH[i+1]+'名 ')+clsLabel(r.cls)+'（'+r.pts+'分）').join(medal?' ':'、')).join('\n')
+        + (gc.length ? '\n'+(medal?'🏆 ':'')+'總冠軍（'+grandLabel.value+'合併）：'+gc.map(r=>clsLabel(r.cls)+'（'+r.pts+'分）').join('、') : ''); }
     const recordList = computed(()=>{ const out=[]; st.value.events.filter(isPub).forEach(ev=>(ev.entries||[]).forEach(e=>{ if(e.record) out.push({ ev, e }); })); return out.sort((a,b)=>(b.ev.ts||0)-(a.ev.ts||0)); });
     function toggleRec(ev,e){ if(!need('publish')) return; const on=!e.record; ask((on?'確定把':'確定取消')+'「'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'」'+(on?'標記為「破大會紀錄」嗎？看板、跑馬燈、成績單都會醒目顯示。':'的破大會紀錄標記嗎？'), ()=>{ if(on) e.record=true; else delete e.record; log((on?'標記破大會紀錄：':'取消破大會紀錄：')+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); toast(on?'已標記破大會紀錄 🏆':'已取消破紀錄標記'); }); }
     function evLines(ev,medal){ return ev.name+'\n'+ranked(ev).filter(x=>x.place && x.place<=ev.awardTop).map(x=>(medal?(['🥇','🥈','🥉'][x.place-1]||'🏅'):'第'+ZH[x.place]+'名 ')+clsLabel(x.e.cls)+' '+pnAlways(x.e.name||'')+(fmtMark(ev,x.e)?'　'+fmtMark(ev,x.e).replace('″',' 秒').replace(' m',' 公尺'):'')+(x.e.record?'　🏆破大會紀錄':'')).join('\n'); }
@@ -6303,7 +6321,7 @@ createApp({
       const m = modes[ovIdx.value % modes.length];
       if(m==='award' && readyBatchObj.value){ const b=readyBatchObj.value, r=presenterOf(b); return { key:'a'+b.id, tag:'頒獎進行中', title:b.title, line:'頒獎人 '+personText(r.p)+'｜集合地點 '+b.place }; }
       if(m==='result'){ const ev=publishedEvents.value[0]; if(ev) return { key:'r'+ev.id, tag:'最新成績', title:ev.name, line:ranked(ev).filter(x=>x.place && x.place<=3).map(x=>'第'+ZH[x.place]+'名 '+clsLabel(x.e.cls)+(x.e.name?' '+pnAlways(x.e.name):'')+(fmtMark(ev,x.e)?' '+fmtMark(ev,x.e):'')).join('　') }; }
-      if(m==='stand'){ const sc=st.value.settings.scoring; return { key:'s', tag:'總錦標積分', title:sc.grades.map(g=>ZH[g]).join('、')+'年級 即時排行', line:sc.grades.map(g=>ZH[g]+'年級 '+(standings.value[g]||[]).slice(0,3).map((r,i)=>(i+1)+'.'+clsLabel(r.cls)+' '+r.pts+'分').join('　')).join('｜') }; }
+      if(m==='stand'){ const sc=st.value.settings.scoring; return { key:'s', tag:'總錦標積分', title:sc.grades.map(g=>ZH[g]).join('、')+'年級 即時排行', line:sc.grades.map(g=>ZH[g]+'年級 '+(standings.value[g]||[]).slice(0,3).map((r,i)=>(i+1)+'.'+clsLabel(r.cls)+' '+r.pts+'分').join('　')).join('｜')+(grandChamp.value.length ? '｜🏆 總冠軍 '+grandChamp.value.map(r=>clsLabel(r.cls)+' '+r.pts+'分').join('、') : '') }; }
       return { key:'f'+(nowTl.value?nowTl.value.id:''), tag:'大會進行中', title: nowTl.value ? nowTl.value.title : '運動會即將開始', line: nextTl.value ? '下一項 '+tlTime(nextTl.value)+'　'+nextTl.value.title : '感謝收看' };
     });
     const ovCss = computed(()=>(OV_BG.find(b=>b.id===st.value.live.overlayBg)||OV_BG[0]).css);
@@ -6601,7 +6619,7 @@ createApp({
       isR4Cls, isR4Done, r4FinalsOf, r4GroupLabel, r4ShortLabel, isR4Ev, r4RosterOf, r4LineText, r4Classes, r4Done, r4Missing, r4ExGrade, r4Open, r4ShownClasses, r4RemindText, r4ExportRows, r4Draft, r4Tried, r4Paste, r4PasteParsed, applyR4Paste, r4Next, submitR4, loadR4Draft,
       parseTimeSec, formatMinSec, isTimeEv, useTimeMode, penaltySec, effVal, normTimeInput, normPreMark, preMarkOf, announceLanes,
       SHORT, arOpen, homeroomDraft, homeroomRows, homeroomLogins, saveHomeroom, myHomeroom, onHrInput, cd, pad, insertOpen, openInsert, promptGroup, promptNext, scriptState, jumpScripts, ringLong, toggleRing, refOk, refChanged, confirmRef, needRef, doneTab, doneShown, restoreBc, scriptLib, scriptsOf, scriptGroups, nextScriptGroup, sf, editScript, saveScript, removeScript, moveScript, queueScript, sPaste, sParsed, importScripts, canBc, pushState, registerPush, testAllMyDevices, noNameGuests, setGuestName, gEdit, toggleGEdit, STATUS_FLOW, toneOf, toneRow, NOTICE_TPL, NOTICE_TO, mcNotify, ntText, ntTo, ntAlsoMc, noticeOpen, canReceive, myNotices, unreadNotices, isUnread, markRead, sendNoticeForm, withdrawNotice, notifySupported, notifyPerm, askNotify, testNotify, soundOn, voiceOn, toggleSound, toggleVoice, isIOS, isStandalone, UNIT_OPTS, CAT_NAME, evGroups, unitLabel, evForm, openEvForm, evFormPreview, saveEvForm, deleteEvGroup, evChecks, jumpCheck, jumpRow, showDoneTl, tlDoneN, tlPick, toggleTlEv, evWarnN, evInfoN, evCheckOpen, REPORT_TPL, PLACE_TPL, bcCat, useTpl, slotKey, nextSlot, previewing, isOpenR, canWithdrawR, canWithdrawB, withdrawReport, withdrawBc, printHere, shareHere, gate, canSee, homePage, fullResults, imSheetPlan, pn, maskName, maskOn, RES_GRADES, resGrade, resQ, resOpen, resHit, resultsShown, resRows, ICON, SDESC, VERB, RICON, SHARE_OPTS, ROLE_CATS, LOGO, logoOk, otherOpen, myWork, commonPages, otherGroups, otherCount, roleName, isPublicView, whoName, startCards, statusText, shareTarget, shareUrl, sharePage, moreEl, closeMore,
-      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, fixPreMark, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, backTl, bbGrade, bbAllGrades, bbMaxPlace, bbRule, bbData, bbPrinting, bbPrintData, printBoard, downloadBoardXlsx, unarrive, undoBatch, downloadTemplate,
+      drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, fixPreMark, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, backTl, grandChamp, grandLabel, bbGrade, bbAllGrades, bbMaxPlace, bbRule, bbData, bbPrinting, bbPrintData, printBoard, downloadBoardXlsx, unarrive, undoBatch, downloadTemplate,
       OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
       roleObj, myPages, navPages, myTasks, dateLabel, go, badge, kpi, ask, modalOk, clsLabel,
       ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, reviewEvents, publishedEvents, latestPublished, checkinEvents,
