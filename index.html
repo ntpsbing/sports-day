@@ -1985,7 +1985,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div class="card-flat mt-3 small" v-if="progLeave.length">🏠 {{ progLeave.join('　') }}</div>
         </div>
         <div class="card" v-if="tOpen==='award'">
-          <div class="card-flat mb-3 small" v-if="lunchInfo.time">午餐：{{ lunchInfo.time }}・{{ lunchInfo.place }}　<b :style="st.lunch[tCls]?'color:var(--ok)':'color:var(--warn)'">{{ st.lunch[tCls] ? '✔ 本班已領 '+st.lunch[tCls].at : '○ 本班尚未領取' }}</b></div>
+          <div class="card-flat mb-3 small" v-if="lunchInfo.time || drinkInfo">
+          <div v-if="lunchInfo.time">🍱 午餐：{{ lunchInfo.time }}・{{ lunchInfo.place }}　<b :style="st.lunch[tCls]?'color:var(--ok)':'color:var(--warn)'">{{ st.lunch[tCls] ? '✔ 本班已領 '+st.lunch[tCls].at : '○ 本班尚未領取' }}</b></div>
+          <div :class="lunchInfo.time?'mt-1':''">🥤 小仁泉飲料：{{ drinkInfo.time || '時間未定' }}{{ drinkInfo.place ? '・'+drinkInfo.place : '' }}　<b :style="st.lunch['drink_'+tCls]?'color:var(--ok)':'color:var(--warn)'">{{ st.lunch['drink_'+tCls] ? '✔ 本班已領 '+st.lunch['drink_'+tCls].at : '○ 本班尚未領取' }}</b></div>
+        </div>
           <div class="card-flat mb-3" v-if="st.stations.length"><div class="font-bold small mb-1">體育闖關站（即時）</div>
             <div class="flex flex-wrap gap-2"><span v-for="x in st.stations" :key="x.id" :class="['chip', STA[x.status].cls]">{{ x.name.replace(/^第(\d+)關\s*/,'$1.') }} {{ STA[x.status].short }}</span></div></div>
           <h2 class="h-sec mb-2">本班出賽與檢錄</h2>
@@ -3297,19 +3300,46 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
 
     <!-- ===================== 午餐 ===================== -->
     <section v-if="page==='lunch'" class="fade-up">
-      <div class="card mb-4 flex flex-wrap gap-3 items-end">
-        <div><label class="lbl" for="luTime">領餐時間</label><input id="luTime" class="inp num" type="time" style="width:140px" :value="lunchInfo.time" @change="setLunchInfo('time',$event.target.value)"></div>
-        <div style="flex:1 1 220px"><label class="lbl" for="luPlace">領餐地點</label><input id="luPlace" class="inp" :value="lunchInfo.place" @change="setLunchInfo('place',$event.target.value)" maxlength="30"></div>
-        <button class="btn btn-primary" @click="callLunch(false)">請司儀廣播領餐</button>
-        <button class="btn" @click="callLunch(true)" :disabled="!lunchMissing.length">廣播未領班級（{{ lunchMissing.length }}）</button>
+      <div class="seg mb-4">
+        <button :class="{on:lunchTab==='lunch'}" @click="lunchTab='lunch'">🍱 午餐領取（{{ allrunClasses.length-lunchMissing.length }}/{{ allrunClasses.length }}）</button>
+        <button :class="{on:lunchTab==='drink'}" @click="lunchTab='drink'">🥤 小仁泉飲料（{{ allrunClasses.length-drinkMissing.length }}/{{ allrunClasses.length }}）</button>
       </div>
-      <div class="card">
-        <div class="flex justify-between items-center gap-2 flex-wrap mb-2"><h2 class="h-sec">各班領餐（已領 {{ allrunClasses.length-lunchMissing.length }}／{{ allrunClasses.length }}）</h2><span class="small muted">點一下班級切換已領／未領</span></div>
-        <div class="bar mb-3"><i :style="{width:((allrunClasses.length-lunchMissing.length)/allrunClasses.length*100)+'%'}"></i></div>
-        <div class="gridcls">
-          <button v-for="c in allrunClasses" :key="c" :class="['clsbtn',{on:st.lunch[c]}]" @click="toggleLunch(c)">{{ st.lunch[c] ? '✔ ' : '' }}{{ clsLabel(c) }}<div class="small" v-if="st.lunch[c]">{{ st.lunch[c].at }}</div></button>
+      <template v-if="lunchTab==='lunch'">
+        <div class="card mb-4 flex flex-wrap gap-3 items-end">
+          <div><label class="lbl" for="luTime">領餐時間</label><input id="luTime" class="inp num" type="time" style="width:140px" :value="lunchInfo.time" @change="setLunchInfo('time',$event.target.value)"></div>
+          <div style="flex:1 1 220px"><label class="lbl" for="luPlace">領餐地點</label><input id="luPlace" class="inp" :value="lunchInfo.place" @change="setLunchInfo('place',$event.target.value)" maxlength="30"></div>
+          <button class="btn btn-primary" @click="callLunch(false)">請司儀廣播領餐</button>
+          <button class="btn" @click="callLunch(true)" :disabled="!lunchMissing.length">廣播未領班級（{{ lunchMissing.length }}）</button>
         </div>
-      </div>
+        <div class="card">
+          <div class="flex justify-between items-center gap-2 flex-wrap mb-2"><h2 class="h-sec">各班領餐（已領 {{ allrunClasses.length-lunchMissing.length }}／{{ allrunClasses.length }}）</h2><span class="small muted">點一下班級切換已領／未領</span></div>
+          <div class="bar mb-3"><i :style="{width:((allrunClasses.length-lunchMissing.length)/allrunClasses.length*100)+'%'}"></i></div>
+          <div class="gridcls">
+            <button v-for="c in allrunClasses" :key="c" :class="['clsbtn',{on:st.lunch[c]}]" @click="toggleLunch(c)">{{ st.lunch[c] ? '✔ ' : '' }}{{ clsLabel(c) }}<div class="small" v-if="st.lunch[c]">{{ st.lunch[c].at }}</div></button>
+          </div>
+        </div>
+      </template>
+      <template v-else>
+        <div class="card mb-4 flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="lbl" for="drTime">領取時間 <span v-if="!drinkInfo.time" class="pill pill-todo" style="margin-left:4px">⏳ 時間未定</span></label>
+            <div class="flex gap-2 items-center">
+              <input id="drTime" class="inp num" type="time" style="width:140px" :value="drinkInfo.time" @change="setDrinkInfo('time',$event.target.value)">
+              <button v-if="drinkInfo.time" class="btn btn-sm" @click="setDrinkInfo('time','')">設為未定</button>
+            </div>
+          </div>
+          <div style="flex:1 1 220px"><label class="lbl" for="drPlace">領取地點</label><input id="drPlace" class="inp" :value="drinkInfo.place" @change="setDrinkInfo('place',$event.target.value)" maxlength="30"></div>
+          <button class="btn btn-primary" @click="callDrink(false)">請司儀廣播領飲料</button>
+          <button class="btn" @click="callDrink(true)" :disabled="!drinkMissing.length">廣播未領班級（{{ drinkMissing.length }}）</button>
+        </div>
+        <div class="card">
+          <div class="flex justify-between items-center gap-2 flex-wrap mb-2"><h2 class="h-sec">各班領取小仁泉飲料（已領 {{ allrunClasses.length-drinkMissing.length }}／{{ allrunClasses.length }}）</h2><span class="small muted">時間未定，可於確定後再補填；點一下班級切換已領／未領</span></div>
+          <div class="bar mb-3"><i :style="{width:((allrunClasses.length-drinkMissing.length)/allrunClasses.length*100)+'%'}"></i></div>
+          <div class="gridcls">
+            <button v-for="c in allrunClasses" :key="'dr_'+c" :class="['clsbtn',{on:st.lunch['drink_'+c]}]" @click="toggleDrink(c)">{{ st.lunch['drink_'+c] ? '✔ ' : '' }}{{ clsLabel(c) }}<div class="small" v-if="st.lunch['drink_'+c]">{{ st.lunch['drink_'+c].at }}</div></button>
+          </div>
+        </div>
+      </template>
     </section>
 
     <!-- ===================== 收禮芳名錄 ===================== -->
@@ -3756,7 +3786,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261202173000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261202174500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3820,7 +3850,7 @@ const QUICK_BC = [
 const REPORT_TPL = {
   equip:['接力棒少 ○ 支','碼錶不夠／沒電，需要 ○ 個','名次牌不見了','起跑線、終點線需要補畫','需要 ○○ 送到 ○○'],
   env:['廁所衛生紙用完了','垃圾桶滿了，需要清理','地上有飲料打翻，容易滑倒','洗手台沒有洗手乳','休息區有垃圾需要清理'],
-  lunch:['○年○班 便當少 ○ 個','午餐送錯班級（○年○班）','餐具不夠，需要 ○ 份','有學生需要素食便當'],
+  lunch:['○年○班 便當少 ○ 個','午餐送錯班級（○年○班）','餐具不夠，需要 ○ 份','有學生需要素食便當','小仁泉飲料數量不符（○年○班 少 ○ 瓶）'],
   medic:['有學生跌倒擦傷，需要醫護','學生頭暈、身體不舒服，疑似中暑','學生流鼻血','需要冰敷袋','學生扭傷，無法走路'],
   site:['麥克風／音響沒有聲音','帳篷被風吹歪，需要固定','椅子不夠，需要 ○ 張','沒有電，需要延長線','大門口需要人員引導'],
   other:['有家長進入比賽場地','找不到 ○○ 老師','有不明人士在校園','需要支援人手 ○ 位'],
@@ -3960,7 +3990,7 @@ const HELP = {
   reports:['選類別、填地點和狀況，按「送出通報」。','負責的組別會在這頁和右下角「即時動態」看到，按「處理中」「已完成」回報。','很急的狀況勾「緊急」，可同時請司儀廣播。'],
   medical:['學生受傷或不舒服時登記：班級、姓名、狀況、處理方式。','需要通知家長的請勾選，處理完按「結案」。','為保護學生隱私，這頁資料只有醫護組、總控、紀錄組看得到。'],
   equip:['清單依當天流程排列，最上面是「接下來要送的器材」。','送到後按「已送達」，比賽完收回按「已收回」。','總控按流程「開始」或檢錄組按「開始檢錄」時，還沒送達的器材會自動變成緊急通報。'],
-  lunch:['先設定領餐時間與地點。','各班領走後點一下班級變成 ✔。','還沒領的班級可以一鍵請司儀廣播。'],
+  lunch:['上方可切換「🍱 午餐領取」與「🥤 小仁泉飲料」（時間未定可等確定後再補填）。','先設定領取時間與地點。','各班領走後點一下班級變成 ✔。','還沒領的班級可以一鍵請司儀廣播。'],
   gifts:['收到捐贈時登記單位、禮品（金額可不填）。','按「公布感謝」：大會看板跑馬燈出現感謝，司儀台收到感謝稿。','可下載芳名錄 Excel，賽後公布在校網。'],
   stations:['每一站可改名稱與地點。','按「開放」「人多」「暫停」「結束」，導師頁與看板馬上看到。','建議每站關主用手機開這頁更新。'],
   home:['要讓家長馬上看到的話（下雨、停車、失物招領），按「📢 跑馬燈公告」輸入後送出，大會看板最上方立刻出現。','突發狀況（下雨、醫護、場地整理）按「＋ 臨時插入流程」，點範本再按送出，司儀和相關組別同時收到。','忘記按「開始」時，畫面上方會跳出橘色提醒，可以一鍵開始或順延。','多按了「開始」或「完成」：在「▶ 進行中」那一項按「↩ 退回上一步」，就回到按之前的樣子，司儀台還沒唸的稿子也會撤回。','整場由「總控」在這頁按流程的「開始」「完成」，看板、司儀台、直播字卡都會同步，並自動產生大會報告稿。','上方數字卡片點一下就能前往對應的頁面。','流程延誤時按「流程延誤 +5 分」，未開始項目的時間會自動往後調。','右邊「各組分工」說明每一組負責什麼，藍底是你目前的身分。'],
@@ -4171,7 +4201,7 @@ function supportDefaults(){
     E('n18','頒獎台、獎盤、錦旗',1,'司令台前頒獎台'),
   ];
   const stations=[['1　跆拳道','光電球場 乙場地'],['2　舞蹈社','光電球場 乙場地'],['3　匹克球','光電球場 丙場地'],['4　直排輪','光電球場 丙場地'],['5　飛盤社','光電球場 丙場地']].map(([n,p],i)=>({ id:'s'+(i+1), name:n, place:p, status:'open', at:'' }));
-  return { equip, stations, lunch:{ _info:{ time:'11:50', place:'各班至午餐室領取' } } };
+  return { equip, stations, lunch:{ _info:{ time:'11:50', place:'各班至午餐室領取' }, _drinkInfo:{ time:'', place:'各班至午餐室領取' } } };
 }
 function emptyState(){ return { v:1, settings:seed().settings, events:[], timeline:[], guests:[], batches:[], allrun:{}, relay4:{}, broadcasts:[], live:liveDefault(), logs:[], delayMin:0, reports:[], medical:[], equip:[], lunch:{}, gifts:[], stations:[] }; }
 /* 正式資料：依計畫書建項目與流程，不含範例學生 */
@@ -6124,8 +6154,10 @@ createApp({
         };
         delArr('broadcasts'); delArr('reports'); delArr('medical');
         const info = st.value.lunch && st.value.lunch._info ? Object.assign({}, st.value.lunch._info) : null;
-        Object.keys(st.value.lunch||{}).forEach(k=>{ if(k!=='_info') delete st.value.lunch[k]; });
+        const dInfo = st.value.lunch && st.value.lunch._drinkInfo ? Object.assign({}, st.value.lunch._drinkInfo) : null;
+        Object.keys(st.value.lunch||{}).forEach(k=>{ if(k!=='_info' && k!=='_drinkInfo') delete st.value.lunch[k]; });
         if(info) st.value.lunch._info = info;
+        if(dInfo) st.value.lunch._drinkInfo = dInfo;
         // 5. 若有勾選，一併清空全員賽跑測試名單（絕不動 4×100 選手名單 st.relay4）
         if(rehearsalOpt.clearAllrun){
           const arIds = Object.keys(st.value.allrun||{});
@@ -6278,11 +6310,17 @@ createApp({
     /* 器材自動提醒：流程開始或開始檢錄時，該項目還沒送達的器材變成緊急通報 */
     function equipAlert(tlId){ if(!tlId) return; const miss=st.value.equip.filter(x=>x.tl===tlId && x.status==='todo'); if(!miss.length) return; if(st.value.reports.some(r=>r.type==='equip' && r.equipTl===tlId && r.status!=='done')) return;
       newReport({ type:'equip', urgent:true, equipTl:tlId, place:[...new Set(miss.map(x=>x.place))].join('、'), text:'請送：'+miss.map(x=>x.item+'×'+x.qty).join('、')+'（'+tlLabel(tlId)+'）', by:'系統自動提醒' }); }
+    const lunchTab = ref('lunch');
     const lunchInfo = computed(()=>st.value.lunch._info || { time:'', place:'' });
     const lunchMissing = computed(()=>allrunClasses.value.filter(c=>!st.value.lunch[c]));
     function setLunchInfo(k,v){ if(!need('lunchH')) return; st.value.lunch._info=Object.assign({}, lunchInfo.value, { [k]:v }); }
     function toggleLunch(c){ if(!need('lunchH')) return; if(st.value.lunch[c]) delete st.value.lunch[c]; else st.value.lunch[c]={ at:hhmm() }; }
     function callLunch(onlyMissing){ if(!need('lunchH')) return; const i=lunchInfo.value; bc('insert', onlyMissing ? '大會報告：請 '+lunchMissing.value.slice(0,15).map(clsLabel).join('、')+(lunchMissing.value.length>15?' 等班級':'')+' 的午餐值日生，到'+i.place+'領取午餐。' : '大會報告：現在開始領取午餐，請各班午餐值日生到'+i.place+'領取。'); toast('已送到司儀台'); }
+    const drinkInfo = computed(()=>st.value.lunch._drinkInfo || { time:'', place:'各班至午餐室領取' });
+    const drinkMissing = computed(()=>allrunClasses.value.filter(c=>!st.value.lunch['drink_'+c]));
+    function setDrinkInfo(k,v){ if(!need('lunchH')) return; st.value.lunch._drinkInfo=Object.assign({}, drinkInfo.value, { [k]:v }); }
+    function toggleDrink(c){ if(!need('lunchH')) return; const k='drink_'+c; if(st.value.lunch[k]) delete st.value.lunch[k]; else st.value.lunch[k]={ at:hhmm() }; }
+    function callDrink(onlyMissing){ if(!need('lunchH')) return; const i=drinkInfo.value; const pl=i.place||'指定地點'; bc('insert', onlyMissing ? '大會報告：請 '+drinkMissing.value.slice(0,15).map(clsLabel).join('、')+(drinkMissing.value.length>15?' 等班級':'')+' 派人到'+pl+'領取小仁泉飲料。' : '大會報告：小仁泉飲料已送達，請各班派人到'+pl+'領取。'); toast('已送到司儀台'); }
     const gf = reactive({ donor:'', item:'', amount:'' });
     const gfEditId = ref('');
     function editGift(g){ if(!need('gift')) return; gfEditId.value=g.id; gf.donor=g.donor||''; gf.item=g.item||''; gf.amount=g.amount||''; const el=document.getElementById('gfDonor'); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
@@ -6632,7 +6670,7 @@ createApp({
       rvTab, rvNote, publish, sendBack, askReopen,
       mcText, doneBc, addInsert, bcStyle,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
-      RTYPES, STA, rf, rFilter, canHandle, openReports, myOpenReports, reportList, openMedicReports, submitReport, setReport, md, mdEditId, editMedical, cancelMedical, addMedical, medicalRows, eqFilter, ne, tlLabel, equipGroups, nextEquip, setEquip, addEquip, removeEquip, blockAccount, lunchInfo, lunchMissing, setLunchInfo, toggleLunch, callLunch, gf, gfEditId, editGift, cancelGift, addGift, announceGift, giftRows, giftText, activeStationId, mapLightbox, mapZoom, stationZoneOf, stationDotColor, pickStation, setStation, addStation, removeStation, supportMissing, initSupport,
+      RTYPES, STA, rf, rFilter, canHandle, openReports, myOpenReports, reportList, openMedicReports, submitReport, setReport, md, mdEditId, editMedical, cancelMedical, addMedical, medicalRows, eqFilter, ne, tlLabel, equipGroups, nextEquip, setEquip, addEquip, removeEquip, blockAccount, lunchTab, lunchInfo, lunchMissing, setLunchInfo, toggleLunch, callLunch, drinkInfo, drinkMissing, setDrinkInfo, toggleDrink, callDrink, gf, gfEditId, editGift, cancelGift, addGift, announceGift, giftRows, giftText, activeStationId, mapLightbox, mapZoom, stationZoneOf, stationDotColor, pickStation, setStation, addStation, removeStation, supportMissing, initSupport,
       dockOpen, setDock, qa, quickAssign, person, useBackup, restorePrimary, eventPoints, setCustomPts, baseNames, bulk, applyBulk,
       gFilter, gKind, guestList, ng, arrive, addGuest, personText, personMark, shortTitle, batchesOf, presenterOf, toggleAbsent, readyBatchObj, batchTime, winnersOf, winnerGroups, awardIssues, teacherCalls, sync, toggleCloud, canEmbed, embedUrl,
       batchInfo, readyBatch, doneBatch,
