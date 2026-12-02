@@ -1782,6 +1782,12 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           </div>
 
           <div class="b-stand glass">
+            <!-- 🏆 總冠軍放在總錦標上方（聰彬 12/2：總冠軍位置要比總錦標高） -->
+            <div v-if="grandChamp.length" class="mb-3" style="padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.16);border:2.5px solid var(--sun);display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px">
+              <b style="font-size:26px;color:var(--sun)">🏆 總冠軍</b>
+              <b v-for="r in grandChamp" :key="r.cls" style="font-size:26px">{{ clsLabel(r.cls) }}　<span class="num">{{ r.pts }}</span><small style="font-size:14px;margin-left:2px">分</small></b>
+              <span class="small" style="opacity:.9">{{ grandLabel }}合併比，全部項目積分最高（只有一名）</span>
+            </div>
             <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
               <div class="b-label">總錦標積分排行（即時・前 {{ st.settings.scoring.champTop||3 }} 名）</div>
               <div class="flex items-center gap-2 flex-wrap">
@@ -1801,11 +1807,6 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
                   </div>
                 </div>
               </div>
-            </div>
-            <div v-if="grandChamp.length" class="mt-3" style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);border:2px solid var(--sun);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
-              <b style="font-size:22px;color:var(--sun)">🏆 總冠軍</b>
-              <span class="small" style="opacity:.9">{{ grandLabel }}合併比，全部項目積分最高（只有一名）</span>
-              <b v-for="r in grandChamp" :key="r.cls" style="font-size:22px">{{ clsLabel(r.cls) }}　<span class="num">{{ r.pts }}</span><small style="font-size:13px;margin-left:2px">分</small></b>
             </div>
           </div>
 
@@ -2621,6 +2622,14 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
 
         <div v-if="sheetChamp.length" :class="['sh-group', {'sh-break': sheetOpt.breakEach && sheetGroups.length}]">
           <div class="sh-group-h"><span class="t">班級總錦標</span><span class="s" v-if="sheetChampSub">{{ sheetChampSub }}</span></div>
+          <!-- 🏆 總冠軍放在各年級總錦標上方 -->
+          <div v-if="grandChamp.length" class="sh-ev" style="margin-top:3mm">
+            <div class="sh-ev-h"><span class="n">🏆 總冠軍<span class="sh-tag team">{{ grandLabel }}合併</span></span><span class="small" style="color:#46596B;font-weight:700">全部項目積分最高・只有一名</span></div>
+            <table class="sh-tbl">
+              <thead><tr><th style="width:92px">名次</th><th style="width:120px">班級</th><th>總積分</th><th class="sh-sign" v-if="sheetOpt.sign">領獎</th></tr></thead>
+              <tbody><tr v-for="r in grandChamp" :key="r.cls"><td><span class="sh-place p1">總冠軍</span></td><td class="sh-cls">{{ clsLabel(r.cls) }}</td><td class="sh-mark">{{ r.pts }} 分</td><td class="sh-sign" v-if="sheetOpt.sign"><span class="sh-chk" aria-hidden="true"></span></td></tr></tbody>
+            </table>
+          </div>
           <div class="sh-evs"><div v-for="c in sheetChamp" :key="c.grade" class="sh-ev">
             <div class="sh-ev-h"><span class="n">{{ ZH[c.grade] }}年級總錦標<span class="sh-tag team">團體</span></span><span class="small" style="color:#46596B;font-weight:700">取前 {{ st.settings.scoring.champTop }} 名</span></div>
             <table class="sh-tbl">
@@ -2631,13 +2640,6 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
                 <td class="sh-sign" v-if="sheetOpt.sign"><span class="sh-chk" aria-hidden="true"></span></td></tr></tbody>
             </table>
           </div></div>
-          <div v-if="grandChamp.length" class="sh-ev" style="margin-top:3mm">
-            <div class="sh-ev-h"><span class="n">🏆 總冠軍<span class="sh-tag team">{{ grandLabel }}合併</span></span><span class="small" style="color:#46596B;font-weight:700">全部項目積分最高・只有一名</span></div>
-            <table class="sh-tbl">
-              <thead><tr><th style="width:92px">名次</th><th style="width:120px">班級</th><th>總積分</th><th class="sh-sign" v-if="sheetOpt.sign">領獎</th></tr></thead>
-              <tbody><tr v-for="r in grandChamp" :key="r.cls"><td><span class="sh-place p1">總冠軍</span></td><td class="sh-cls">{{ clsLabel(r.cls) }}</td><td class="sh-mark">{{ r.pts }} 分</td><td class="sh-sign" v-if="sheetOpt.sign"><span class="sh-chk" aria-hidden="true"></span></td></tr></tbody>
-            </table>
-          </div>
         </div>
 
         <div class="sh-foot"><span v-if="sheetOpt.kind==='program'">流程如有延誤，以司令台廣播為準</span><span v-else>⚠ 內含學生全名，僅供工作人員使用　頒獎組核對：＿＿＿＿＿＿　紀錄組：＿＿＿＿＿＿</span><span>本表由運動會即時通報系統產生</span></div>
@@ -3754,7 +3756,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261202170000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261202173000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5306,7 +5308,7 @@ createApp({
     const readyBatchObj = computed(()=>st.value.batches.find(b=>b.status==='ready')||null);
     function batchTime(b){ const t=st.value.timeline.find(x=>x.id===b.tl); return t ? tlTime(t) : ''; }
     function winnersOf(b){
-      if(b.champ){ const sc=st.value.settings.scoring; const out=[]; sc.grades.forEach(g=>(standings.value[g]||[]).slice(0,sc.champTop).forEach((r,i)=>out.push({ key:'c'+r.cls, label:ZH[g]+'年級總錦標', ev:ZH[g]+'年級總錦標', place:i+1, cls:r.cls, name:r.pts+'分' }))); grandChamp.value.forEach(r=>out.push({ key:'gc'+r.cls, label:'總冠軍', ev:'總冠軍（'+grandLabel.value+'合併）', place:1, cls:r.cls, name:r.pts+'分' })); return out; }
+      if(b.champ){ const sc=st.value.settings.scoring; const out=[]; grandChamp.value.forEach(r=>out.push({ key:'gc'+r.cls, label:'總冠軍', ev:'總冠軍（'+grandLabel.value+'合併）', place:1, cls:r.cls, name:r.pts+'分' })); sc.grades.forEach(g=>(standings.value[g]||[]).slice(0,sc.champTop).forEach((r,i)=>out.push({ key:'c'+r.cls, label:ZH[g]+'年級總錦標', ev:ZH[g]+'年級總錦標', place:i+1, cls:r.cls, name:r.pts+'分' }))); return out; }
       const out=[]; b.eventIds.forEach(id=>{ const e=st.value.events.find(x=>x.id===id); if(e && isPub(e)) ranked(e).forEach(x=>{ if(x.place && x.place<=e.awardTop) out.push({ key:e.id+x.e.id, label:e.name, ev:e.name, place:x.place, cls:x.e.cls, name:x.e.name }); }); }); return out;
     }
     /* ----- 成績單列印 ----- */
@@ -5864,8 +5866,8 @@ createApp({
     const postScope = ref('champ');
     function postEvents(){ if(postScope.value==='latest') return publishedEvents.value.slice(0,5); if(postScope.value==='champ') return []; const e=st.value.events.find(x=>x.id===postScope.value); return e?[e]:[]; }
     function champLines(medal){ const sc=st.value.settings.scoring; const gc=grandChamp.value;
-      return sc.grades.map(g=>ZH[g]+'年級：'+(standings.value[g]||[]).slice(0,sc.champTop).map((r,i)=>(medal?['🥇','🥈','🥉'][i]||'':'第'+ZH[i+1]+'名 ')+clsLabel(r.cls)+'（'+r.pts+'分）').join(medal?' ':'、')).join('\n')
-        + (gc.length ? '\n'+(medal?'🏆 ':'')+'總冠軍（'+grandLabel.value+'合併）：'+gc.map(r=>clsLabel(r.cls)+'（'+r.pts+'分）').join('、') : ''); }
+      return (gc.length ? (medal?'🏆 ':'')+'總冠軍（'+grandLabel.value+'合併）：'+gc.map(r=>clsLabel(r.cls)+'（'+r.pts+'分）').join('、')+'\n' : '')
+        + sc.grades.map(g=>ZH[g]+'年級：'+(standings.value[g]||[]).slice(0,sc.champTop).map((r,i)=>(medal?['🥇','🥈','🥉'][i]||'':'第'+ZH[i+1]+'名 ')+clsLabel(r.cls)+'（'+r.pts+'分）').join(medal?' ':'、')).join('\n'); }
     const recordList = computed(()=>{ const out=[]; st.value.events.filter(isPub).forEach(ev=>(ev.entries||[]).forEach(e=>{ if(e.record) out.push({ ev, e }); })); return out.sort((a,b)=>(b.ev.ts||0)-(a.ev.ts||0)); });
     function toggleRec(ev,e){ if(!need('publish')) return; const on=!e.record; ask((on?'確定把':'確定取消')+'「'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'」'+(on?'標記為「破大會紀錄」嗎？看板、跑馬燈、成績單都會醒目顯示。':'的破大會紀錄標記嗎？'), ()=>{ if(on) e.record=true; else delete e.record; log((on?'標記破大會紀錄：':'取消破大會紀錄：')+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); toast(on?'已標記破大會紀錄 🏆':'已取消破紀錄標記'); }); }
     function evLines(ev,medal){ return ev.name+'\n'+ranked(ev).filter(x=>x.place && x.place<=ev.awardTop).map(x=>(medal?(['🥇','🥈','🥉'][x.place-1]||'🏅'):'第'+ZH[x.place]+'名 ')+clsLabel(x.e.cls)+' '+pnAlways(x.e.name||'')+(fmtMark(ev,x.e)?'　'+fmtMark(ev,x.e).replace('″',' 秒').replace(' m',' 公尺'):'')+(x.e.record?'　🏆破大會紀錄':'')).join('\n'); }
@@ -6321,7 +6323,7 @@ createApp({
       const m = modes[ovIdx.value % modes.length];
       if(m==='award' && readyBatchObj.value){ const b=readyBatchObj.value, r=presenterOf(b); return { key:'a'+b.id, tag:'頒獎進行中', title:b.title, line:'頒獎人 '+personText(r.p)+'｜集合地點 '+b.place }; }
       if(m==='result'){ const ev=publishedEvents.value[0]; if(ev) return { key:'r'+ev.id, tag:'最新成績', title:ev.name, line:ranked(ev).filter(x=>x.place && x.place<=3).map(x=>'第'+ZH[x.place]+'名 '+clsLabel(x.e.cls)+(x.e.name?' '+pnAlways(x.e.name):'')+(fmtMark(ev,x.e)?' '+fmtMark(ev,x.e):'')).join('　') }; }
-      if(m==='stand'){ const sc=st.value.settings.scoring; return { key:'s', tag:'總錦標積分', title:sc.grades.map(g=>ZH[g]).join('、')+'年級 即時排行', line:sc.grades.map(g=>ZH[g]+'年級 '+(standings.value[g]||[]).slice(0,3).map((r,i)=>(i+1)+'.'+clsLabel(r.cls)+' '+r.pts+'分').join('　')).join('｜')+(grandChamp.value.length ? '｜🏆 總冠軍 '+grandChamp.value.map(r=>clsLabel(r.cls)+' '+r.pts+'分').join('、') : '') }; }
+      if(m==='stand'){ const sc=st.value.settings.scoring; return { key:'s', tag:'總錦標積分', title:sc.grades.map(g=>ZH[g]).join('、')+'年級 即時排行', line:(grandChamp.value.length ? '🏆 總冠軍 '+grandChamp.value.map(r=>clsLabel(r.cls)+' '+r.pts+'分').join('、')+'｜' : '')+sc.grades.map(g=>ZH[g]+'年級 '+(standings.value[g]||[]).slice(0,3).map((r,i)=>(i+1)+'.'+clsLabel(r.cls)+' '+r.pts+'分').join('　')).join('｜') }; }
       return { key:'f'+(nowTl.value?nowTl.value.id:''), tag:'大會進行中', title: nowTl.value ? nowTl.value.title : '運動會即將開始', line: nextTl.value ? '下一項 '+tlTime(nextTl.value)+'　'+nextTl.value.title : '感謝收看' };
     });
     const ovCss = computed(()=>(OV_BG.find(b=>b.id===st.value.live.overlayBg)||OV_BG[0]).css);
