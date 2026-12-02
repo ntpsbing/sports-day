@@ -3870,7 +3870,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261203091500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261203093000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4094,7 +4094,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
-  { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，最上面是「⏳ 尚未比完」（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
+  { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，「當天團體賽」「會前賽個人項目」兩組裡，還沒比完的都排在前面（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
   { id:'n20261202c', roles:['control','record','sport','mc','award'], page:'home', title:'賽程更新：三年級 60 公尺改到運動會當天；新增「🏆 總冠軍」', text:'會前賽只剩四、五、六年級男女 60 公尺；三年級男女 60 公尺改到 12/5 當天「60、100公尺決賽」時段比；當天 4×100 接力剩五、六年級男女。分兩種獎：①總錦標——五、六年級各自排名（照舊）；②總冠軍——五、六年級合在一起比，全部項目積分最高的一班，只有一名。看板、總錦標成績單、閉幕頒獎梯次、公告都會出現。預演安全還原只清當天還沒公布的測試成績，已公布的成績一律保留最新版本。' },
   { id:'n20261202b', roles:['record','doc','control','sport'], page:'export', title:'📋 公布欄用：排名與班級積分（A4 橫式）', text:'「匯出與列印」多一個「📋 公布欄（橫式）」：每個年級兩張——各項目前六名（男生組、女生組左右並排，含積分）和班級積分表（男女合計、總積分、名次），字大好抄到大公布欄。可印黑白／彩色、存 PDF 或下載 Excel；只算已公布的項目，新成績公布後重印就是最新的。' },
   { id:'n20261202a', roles:['control','record'], page:'home', title:'↩ 多按了「開始」可以退回上一步', text:'流程「進行中」的項目多了一顆「↩ 退回上一步」：按一下，這一項回到「未開始」，原本在跑的那一項回到「進行中」，司儀台上這次送出、還沒唸的稿子也會自動撤回。不小心按到「完成」被帶到下一項，也用這顆退回。' },
@@ -4794,11 +4794,10 @@ createApp({
     /* ----- 共用清單 ----- */
     const preEvents = computed(()=>st.value.events.filter(e=>e.stage==='pre'));
     const dayEvents = computed(()=>st.value.events.filter(e=>e.stage==='day'));
-    /* 檢錄、成績登錄的項目下拉：還沒比完的排前面（比賽中→檢錄中→未開始），比完的放後面 */
-    const pickEvGroups = computed(()=>{ const rank={ running:0, checkin:1, none:2 }; const tag=e=>e.stage==='day'?'當天':'會前賽';
-      const todo=st.value.events.filter(e=>e.status in rank).map((e,i)=>({ e, i })).sort((a,b)=>(rank[a.e.status]-rank[b.e.status]) || (a.e.stage===b.e.stage?0:(a.e.stage==='day'?-1:1)) || (a.i-b.i)).map(x=>x.e);
-      const done=st.value.events.filter(e=>!(e.status in rank));
-      return [ { label:'⏳ 尚未比完（'+todo.length+' 項）', list:todo }, { label:'✔ 已比完（'+done.length+' 項）', list:done } ].filter(g=>g.list.length); });
+    /* 檢錄、成績登錄的項目下拉：維持「當天／會前賽」分組，組內還沒比完的排前面（比賽中→檢錄中→未開始→已比完） */
+    const pickEvGroups = computed(()=>{ const rank={ running:0, checkin:1, none:2 }; const rk=e=>(e.status in rank)?rank[e.status]:3;
+      const sortTodo=list=>list.map((e,i)=>({ e, i })).sort((a,b)=>(rk(a.e)-rk(b.e)) || (a.i-b.i)).map(x=>x.e);
+      return [ { label:'當天團體賽', list:sortTodo(dayEvents.value) }, { label:'會前賽個人項目', list:sortTodo(preEvents.value) } ].filter(g=>g.list.length); });
     const reviewEvents = computed(()=>st.value.events.filter(e=>e.status==='review'));
     const publishedEvents = computed(()=>st.value.events.filter(isPub).sort((a,b)=>(b.ts||0)-(a.ts||0)));
     const latestPublished = computed(()=>publishedEvents.value.slice(0,8));
