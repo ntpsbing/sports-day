@@ -2138,7 +2138,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <h2 class="h-sec">{{ scEv.name }}</h2>
-            <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 大會紀錄：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span>　比這個{{ scEv.better==='high' ? '遠' : '快' }}的最佳成績會自動勾「破紀錄」</div>
+            <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 參考大會紀錄：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span><span class="muted" style="font-weight:400">　（目前暫停系統自動標記破紀錄，待確認後再手動勾選）</span></div>
             <div class="small muted">{{ scEv.cat==='relay' ? '輸入時間（手機用純數字鍵盤打「1.10.36」「5.32.45」或「1:10.36」「70.36」都會自動換算）；踩線請直接勾「違規」（自動 +5 秒，可改秒數）並填備註；未出賽／未完賽才勾「棄權」' : scEv.better==='place' ? '直接輸入名次（1、2、3…）' : scEv.better==='low' ? '輸入秒數，例如 9.84（越少越好）' : scEv.cat==='field' ? '可填第一次／第二次／第三次（數字、X 犯規、O 免跳），系統自動帶出最佳成績（越遠越好）' : scEv.unit==='公尺' ? '輸入公尺，例如 3.45（越遠越好）' : '輸入'+scEv.unit+'數，例如 120（越多越好）' }}・取前 {{ scEv.awardTop }} 名</div>
           </div>
           <span :class="['chip','st-'+scEv.status]">{{ STATUS[scEv.status] }}</span>
@@ -3922,7 +3922,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261203122000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204071500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3945,7 +3945,8 @@ const PLAN_QUESTIONS = [
   '當天時程表：計畫書沒有，系統內是草案，請體育組修改',
 ];
 /* 歷屆大會紀錄（依「楠梓國小校慶運動會紀錄」表）：v 是秒數或公尺，by 是紀錄保持人，y 是學年度。
-   成績登錄時比這個更快（徑賽、接力）或更遠（田賽）就自動勾「破大會紀錄」；一樣快不算破。沒有列的項目（例：四年級 100 公尺）不自動判斷，可手動勾。 */
+   2026-12-04 依組長指示：暫停系統自動標記破大會紀錄（AUTO_RECORD_ENABLED = false），等確認清楚後再恢復或手動勾選。 */
+const AUTO_RECORD_ENABLED = false;
 const MEET_RECORDS = {
   'm60-4-M':{ v:9.60, by:'401許祐誠', y:112 }, 'm60-4-F':{ v:10.17, by:'401許可昕', y:112 },
   'm60-5-M':{ v:9.10, by:'511林恩宇', y:112 }, 'm60-5-F':{ v:9.51, by:'511陳嫚青', y:112 },
@@ -4165,7 +4166,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
-  { id:'n20261203d', roles:['sport','record','control','mc'], page:'score', title:'🏆 自動判斷破大會紀錄', text:'系統已存入歷屆大會紀錄。成績登錄時，比紀錄更快（賽跑、接力）或更遠（跳遠、壘球）就自動勾「🏆 破紀錄」並跳出提示；一樣快不算，同一項有好幾人都破，只算成績最好的那一位；成績改回來會自動取消。成績表上方會顯示該項目的大會紀錄。四年級 100 公尺、三年級 60 公尺、樂樂棒球、四年級 4×100 沒有舊紀錄，需要時請手動勾。' },
+  { id:'n20261204a', roles:['sport','record','control','mc'], page:'score', title:'⏸️ 暫停系統自動標記破大會紀錄', text:'目前已標記的破大會紀錄已暫時全部取消，並暫停系統自動判斷與標記破大會紀錄。成績表上方仍保留歷屆參考紀錄，待確認清楚後再由管理員手動勾選。' },
   { id:'n20261203c', roles:['control','record','sport','mc','checkin','award'], page:'home', title:'賽程更新：四～六年級 100 公尺改列「當天」、四年級 4×100 接力改列「會前賽」', text:'四～六年級男女 100 公尺決賽在 12/5 當天「60、100公尺決賽」時段比（和三年級 60 公尺同一段），不再列在會前賽；四年級男女 4×100 接力已在會前賽比完，改列「會前賽」。檢錄、成績登錄的項目選單分成「運動會當天比賽」「會前賽」兩組，每組都是還沒比完的排前面。' },
   { id:'n20261203b', roles:['sport','record','control'], page:'score', title:'⌨️ 成績格按 Enter／Tab 直接跳下一位；表格可直接勾「🏆 破紀錄」', text:'用電腦登錄成績時，在成績格打完按 Enter 或 Tab，游標直接跳到下一位的成績格（Shift＋Tab 回上一位），不會再停在「改姓名」等按鈕上。成績表最右邊多一欄「破大會紀錄」（個人賽、4×100、大隊接力都有），有成績的選手或班級直接勾就好，不用再到成績查詢頁標記；公布後看板、跑馬燈、成績單會醒目顯示。' },
   { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，「當天團體賽」「會前賽個人項目」兩組裡，還沒比完的都排在前面（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
@@ -4689,7 +4690,7 @@ createApp({
       const hi=ev.better==='high'; if(hi ? !(v>r.v+1e-9) : !(v<r.v-1e-9)) return false;
       const vals=(ev.entries||[]).map(x=>recVal(ev,x)).filter(x=>!isNaN(x)); const best=hi ? Math.max(...vals) : Math.min(...vals);
       return Math.abs(v-best)<1e-9; }
-    function autoRecEv(ev){ if(!ev || !recOf(ev)) return; (ev.entries||[]).forEach(e=>{ const b=beatsRec(ev,e);
+    function autoRecEv(ev){ if(!AUTO_RECORD_ENABLED || !ev || !recOf(ev)) return; (ev.entries||[]).forEach(e=>{ const b=beatsRec(ev,e);
       if(b && !e.record){ e.record=true; e.recAuto=true; log('自動標記破大會紀錄：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); toast('🏆 破大會紀錄！'+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); }
       else if(!b && e.record && e.recAuto){ delete e.record; delete e.recAuto; log('成績更動，取消自動破紀錄標記：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); } }); }
     function autoRec(ev,e){ autoRecEv(ev); }
@@ -6806,8 +6807,28 @@ createApp({
       st.value.timeline.forEach(x=>{ const ids=x.eventIds||[]; if(r4pre.some(e=>ids.includes(e.id))){ x.eventIds=ids.filter(id=>!r4pre.some(e=>e.id===id)); changed=true; } });
       if(changed) log('賽程調整：'+(moved.length?moved.map(b=>b==='100公尺'?'四～六年級 100 公尺改為當天':b==='r4pre'?'四年級 4×100 接力改為會前賽':'三年級 60 公尺改為當天').join('、'):'三年級 60 公尺、四～六年級 100 公尺改為當天')+(t?'（'+t.time+' '+t.title+'）':''));
     }, { immediate:true });
-    /* 開網頁時（有「設定」權限的人）把已有成績的項目跟歷屆大會紀錄比一次，補勾漏掉的破紀錄 */
-    watch(()=>(!FORMAL || fb.ready) && can('config'), ok=>{ if(ok) st.value.events.forEach(autoRecEv); }, { immediate:true });
+    /* 2026-12-04：暫停系統自動標記破大會紀錄，並一次性清除目前已標記的破紀錄（待確認清楚後再手動勾選或重新開啟 AUTO_RECORD_ENABLED） */
+    watch(()=>(!FORMAL || (fb.ready && fb.namesOk)) && can('config'), ok=>{
+      if(!ok) return;
+      if(AUTO_RECORD_ENABLED){ st.value.events.forEach(autoRecEv); return; }
+      if(st.value.settings && st.value.settings.recCleared20261204) return;
+      nextTick(()=>{
+        if(st.value.settings && st.value.settings.recCleared20261204) return;
+        let cleared = 0;
+        (st.value.events||[]).forEach(ev=>{
+          (ev.entries||[]).forEach(e=>{
+            if(e && (e.record || e.recAuto)){ delete e.record; delete e.recAuto; cleared++; }
+          });
+        });
+        if(!st.value.settings) st.value.settings = {};
+        st.value.settings.recCleared20261204 = true;
+        if(cleared > 0){
+          log('暫停破大會紀錄自動標記：已清除目前 '+cleared+' 筆破紀錄標記');
+          toast('已暫時清除目前 '+cleared+' 筆破大會紀錄標記（已關閉系統自動標記）');
+        }
+        if(FORMAL) setTimeout(fbPush, 200);
+      });
+    }, { immediate:true });
     /* opt.keep：離開查詢範圍（例如超過最近 200 則）時保留在畫面上；opt.onLeave：離開時要做的事 */
     function listenArr(name,q,opt){ opt=opt||{};
       return q.onSnapshot({ includeMetadataChanges:true }, snap=>{
