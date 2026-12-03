@@ -2138,7 +2138,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <h2 class="h-sec">{{ scEv.name }}</h2>
-            <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 參考大會紀錄：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span><span class="muted" style="font-weight:400">　（目前暫停系統自動標記破紀錄，待確認後再手動勾選）</span></div>
+            <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 {{ isAutoRecOn() ? '大會紀錄' : '參考大會紀錄' }}：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span><span v-if="isAutoRecOn()">　比這個{{ scEv.better==='high' ? '遠' : '快' }}的最佳成績會自動勾「破紀錄」</span><span v-else class="muted" style="font-weight:400">　（目前暫停自動標記，確認完畢請至「歷屆紀錄與匯入」啟用）</span></div>
             <div class="small muted">{{ scEv.cat==='relay' ? '輸入時間（手機用純數字鍵盤打「1.10.36」「5.32.45」或「1:10.36」「70.36」都會自動換算）；踩線請直接勾「違規」（自動 +5 秒，可改秒數）並填備註；未出賽／未完賽才勾「棄權」' : scEv.better==='place' ? '直接輸入名次（1、2、3…）' : scEv.better==='low' ? '輸入秒數，例如 9.84（越少越好）' : scEv.cat==='field' ? '可填第一次／第二次／第三次（數字、X 犯規、O 免跳），系統自動帶出最佳成績（越遠越好）' : scEv.unit==='公尺' ? '輸入公尺，例如 3.45（越遠越好）' : '輸入'+scEv.unit+'數，例如 120（越多越好）' }}・取前 {{ scEv.awardTop }} 名</div>
           </div>
           <span :class="['chip','st-'+scEv.status]">{{ STATUS[scEv.status] }}</span>
@@ -2907,13 +2907,140 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       </div>
     </section>
 
-    <!-- ===================== 資料匯入 ===================== -->
+    <!-- ===================== 歷屆紀錄與資料匯入 ===================== -->
     <section v-if="page==='import'" class="fade-up">
       <div class="seg mb-4">
+        <button :class="{on:imType==='records'}" @click="imType='records'">🏆 歷屆大會紀錄</button>
         <button :class="{on:imType==='results'}" @click="imType='results'; imRaw=''; imRows=[]">會前賽成績／選手名單</button>
         <button :class="{on:imType==='guests'}" @click="imType='guests'; imRaw=''; imRows=[]">來賓名單</button>
       </div>
-      <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">
+
+      <!-- ===== 分頁 1：歷屆大會紀錄管理與自動判斷開關 ===== -->
+      <div v-if="imType==='records'">
+        <div class="card mb-4" :style="isAutoRecOn() ? 'border:2px solid var(--ok);background:#F0FDF4' : 'border:2px solid #F59E0B;background:#FFFBEB'">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="h-sec">🏆 過往大會紀錄設定與自動判斷</h2>
+                <span class="chip" :style="isAutoRecOn() ? 'background:#15803D;color:#fff' : 'background:#B45309;color:#fff'">{{ isAutoRecOn() ? '✅ 自動判斷：已啟用' : '⏸️ 自動判斷：暫停中' }}</span>
+                <span v-if="recDirty" class="chip" style="background:#DC2626;color:#fff">● 有未儲存的修改</span>
+              </div>
+              <p class="small mt-1" style="color:var(--ink2)">
+                <template v-if="!isAutoRecOn()">目前為<b>暫停狀態</b>，系統不會自動標記任何學生破紀錄。請在下方輸入／核對各項目過往大會紀錄（沒有舊紀錄的項目留空即可），確認「預覽比對結果」無誤後，按<b>「確認完畢，儲存並啟用自動判斷」</b>，系統就會一次比對全部成績並在之後自動判斷。</template>
+                <template v-else>已啟用自動判斷：比下方過往紀錄更快（徑賽、接力）或更遠（田賽）的該項最佳成績，系統會自動標記「🏆 破大會紀錄」。若修改下方紀錄並儲存，會立刻重新比對。</template>
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button v-if="!isAutoRecOn()" type="button" class="btn btn-primary" @click="confirmEnableAutoRec">✅ 確認完畢，儲存並啟用自動判斷</button>
+            <button v-else type="button" class="btn" style="border-color:#B45309;color:#B45309;background:#fff" @click="pauseAutoRecord">⏸️ 暫停自動判斷</button>
+            <button type="button" class="btn" style="background:#fff" @click="saveMeetRecords(isAutoRecOn())">💾 {{ isAutoRecOn() ? '儲存紀錄並重新比對' : '僅儲存紀錄（先不啟用）' }}</button>
+            <button type="button" class="btn btn-sm" style="background:#fff" @click="loadDefaultRecDraft">📋 帶入舊表參考值</button>
+            <button type="button" class="btn btn-sm" style="background:#fff;color:var(--bad);border-color:#FCA5A5" @click="clearAllRecMarks">🧹 清除目前所有破紀錄標記</button>
+          </div>
+        </div>
+
+        <!-- 即時預覽：依目前表格內容，會有幾筆破紀錄 -->
+        <div class="card mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <b>🔍 即時預覽比對結果：</b>
+              <span v-if="recPreviewErrs.length" style="color:var(--bad);font-weight:700">有 {{ recPreviewErrs.length }} 列格式有誤（請先修正紅框欄位）</span>
+              <span v-else-if="recPreviewList.length" style="color:#B45309;font-weight:700">依目前表格設定（已填 {{ recFilledCount }} 項），共有 {{ recPreviewList.length }} 筆成績達破大會紀錄標準</span>
+              <span v-else class="muted">依目前表格設定（已填 {{ recFilledCount }} 項），目前尚無成績超越過往紀錄</span>
+            </div>
+            <button v-if="recPreviewList.length" type="button" class="btn btn-sm" @click="recPrevOpen=!recPrevOpen">{{ recPrevOpen ? '收合預覽名單 ▲' : '展開預覽名單（'+recPreviewList.length+' 筆）▼' }}</button>
+          </div>
+          <div v-if="recPrevOpen && recPreviewList.length" class="tblwrap mt-3" style="max-height:320px;overflow:auto">
+            <table class="tbl small">
+              <thead><tr><th>項目</th><th>班級</th><th>姓名</th><th>本屆成績</th><th>過往大會紀錄</th><th>目前系統狀態</th></tr></thead>
+              <tbody>
+                <tr v-for="(x,i) in recPreviewList" :key="i">
+                  <td><b>{{ x.ev.name }}</b></td>
+                  <td>{{ clsLabel(x.e.cls) }}</td>
+                  <td>{{ x.ev.team ? '（團體）' : (x.e.name || '—') }}</td>
+                  <td class="num" style="font-weight:800;color:#B45309">{{ fmtMark(x.ev, x.e) }}</td>
+                  <td class="num muted">{{ fmtRecObj(x.ev, x.rec) }}</td>
+                  <td><span v-if="x.e.record" class="rec-badge">已標記</span><span v-else class="muted">尚未標記</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 過往大會紀錄輸入表格 -->
+        <div class="card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="seg">
+              <button :class="{on:recCat==='all'}" @click="recCat='all'">全部（{{ st.events.length }}）</button>
+              <button :class="{on:recCat==='track'}" @click="recCat='track'">徑賽</button>
+              <button :class="{on:recCat==='field'}" @click="recCat='field'">田賽</button>
+              <button :class="{on:recCat==='relay'}" @click="recCat='relay'">接力</button>
+            </div>
+            <div class="small muted">徑賽／接力可輸入 <code>9.60</code>、<code>1:00.43</code> 或 <code>5.20.14</code>（自動換算秒數）；田賽輸入公尺（例 <code>3.65</code>）；留空代表不比對。</div>
+          </div>
+          <div class="tblwrap">
+            <table class="tbl cards cards-md">
+              <thead>
+                <tr>
+                  <th>比賽項目</th>
+                  <th>本屆最佳（參考）</th>
+                  <th style="min-width:160px">過往大會紀錄</th>
+                  <th style="width:92px">學年度</th>
+                  <th style="min-width:130px">保持人／班級</th>
+                  <th style="min-width:140px">備註（選填）</th>
+                  <th style="width:54px">清空</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="ev in recTableEvents" :key="ev.id">
+                  <td data-label="比賽項目">
+                    <b>{{ ev.name }}</b>
+                    <div class="small muted">{{ ev.better==='high' ? '越遠越好（公尺）' : '越快越好（秒／分:秒）' }}</div>
+                  </td>
+                  <td data-label="本屆最佳" class="num">
+                    <span v-if="bestEntryOf(ev)" :style="recRowBeats(ev) ? 'color:#B45309;font-weight:800' : ''">
+                      {{ fmtMark(ev, bestEntryOf(ev)) }}
+                      <div class="small muted">{{ clsLabel(bestEntryOf(ev).cls) }}{{ ev.team ? '' : ' '+bestEntryOf(ev).name }}</div>
+                      <span v-if="recRowBeats(ev)" class="rec-badge" style="margin-top:2px">將破紀錄</span>
+                    </span>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td data-label="過往大會紀錄">
+                    <input class="inp num" :class="{err: recDraftErr(ev)}" style="font-size:16px;padding:6px 10px"
+                      :placeholder="ev.cat==='relay' ? '例 1:00.43 或 5:20.14' : ev.better==='low' ? '例 9.60' : '例 3.65'"
+                      v-model.trim="recDraftItem(ev.id).markStr" @input="recDirty=true">
+                    <div v-if="recDraftErr(ev)" class="small" style="color:var(--bad)">格式無法辨識，請輸入數字或 分:秒</div>
+                    <div v-else-if="recDraftParsed(ev)" class="small muted">{{ fmtRecVal(ev, recDraftParsed(ev).v) }}</div>
+                  </td>
+                  <td data-label="學年度">
+                    <input class="inp num" style="font-size:15px;padding:6px 8px;text-align:center" placeholder="112" maxlength="6"
+                      v-model.trim="recDraftItem(ev.id).y" @input="recDirty=true">
+                  </td>
+                  <td data-label="保持人／班級">
+                    <input class="inp" style="font-size:15px;padding:6px 8px" placeholder="例 601劉芷妘 / 607" maxlength="20"
+                      v-model.trim="recDraftItem(ev.id).by" @input="recDirty=true">
+                  </td>
+                  <td data-label="備註">
+                    <input class="inp" style="font-size:14px;padding:6px 8px" placeholder="選填" maxlength="40"
+                      v-model.trim="recDraftItem(ev.id).note" @input="recDirty=true">
+                  </td>
+                  <td data-label="清空" style="text-align:center">
+                    <button type="button" class="btn btn-sm" style="min-height:34px;padding:2px 8px" @click="clearRecDraftRow(ev.id)" title="清空此項目紀錄">✕</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button v-if="!isAutoRecOn()" type="button" class="btn btn-primary" @click="confirmEnableAutoRec">✅ 確認完畢，儲存並啟用自動判斷</button>
+            <button type="button" class="btn" @click="saveMeetRecords(isAutoRecOn())">💾 {{ isAutoRecOn() ? '儲存紀錄並重新比對' : '僅儲存紀錄（先不啟用）' }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 分頁 2、3：原有資料匯入功能 ===== -->
+      <div v-if="imType!=='records'" class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">
         <fold-card k="imp-step1">
   <template #title>① 準備資料（看格式、下載範本）</template>
           <p class="small muted mb-2">第一列是標題，順序如下（{{ imType==='results' ? '「成績」「名次」沒有可以空白；接力項目「姓名」可空白' : '「備註」可空白' }}）：</p>
@@ -2939,7 +3066,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         </div>
       </div>
 
-      <div class="card mt-4" v-if="imRows.length">
+      <div class="card mt-4" v-if="imType!=='records' && imRows.length">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
           <h2 class="h-sec">第 3 步：檢查後匯入</h2>
           <div class="small"><b style="color:var(--ok)">✔ 可匯入 {{ imOk.length }} 筆</b>　<b style="color:var(--bad)" v-if="imBad.length">✗ 有問題 {{ imBad.length }} 筆（不會匯入）</b></div>
@@ -3922,7 +4049,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204071500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204073500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4063,7 +4190,7 @@ const PAGES = [
   { id:'start', name:'首頁' }, { id:'home', name:'總控台' }, { id:'board', name:'大會看板' }, { id:'results', name:'成績查詢' }, { id:'teacher', name:'導師查詢' }, { id:'program', name:'節目單' },
   { id:'checkin', name:'檢錄' }, { id:'score', name:'成績登錄' }, { id:'review', name:'審核公布' },
   { id:'mc', name:'司儀台' }, { id:'guests', name:'來賓・頒獎人' }, { id:'watch', name:'看直播' }, { id:'awards', name:'頒獎梯次' }, { id:'sheets', name:'成績單列印' }, { id:'live', name:'直播' },
-  { id:'export', name:'獎狀與公告' }, { id:'import', name:'資料匯入' }, { id:'config', name:'積分與設定' }, { id:'accounts', name:'帳號與權限' },
+  { id:'export', name:'獎狀與公告' }, { id:'import', name:'歷屆紀錄與匯入' }, { id:'config', name:'積分與設定' }, { id:'accounts', name:'帳號與權限' },
   { id:'reports', name:'現場通報' }, { id:'medical', name:'醫護站' }, { id:'equip', name:'器材配送' }, { id:'lunch', name:'午餐' }, { id:'gifts', name:'收禮芳名錄' }, { id:'stations', name:'體育闖關' },
   { id:'feedback', name:'意見回饋' }, { id:'overlay', name:'直播疊字畫面' },
 ];
@@ -4079,14 +4206,14 @@ const PAGE_GROUPS = [
 /* ▶ 接手的老師：選單要改順序、圖示、說明，都在下面這幾個表 */
 /* 每頁的圖示（選單、頁首、首頁卡片共用） */
 const ICON = { program:'🗓️', sheets:'📄', start:'🏠', results:'🏆', accounts:'🔑', home:'🎛️', board:'📺', teacher:'🧑‍🏫', checkin:'📋', score:'⏱️', review:'✅', mc:'🎤', guests:'🤝', watch:'🎥', awards:'🏅', live:'📡',
-  export:'🖨️', import:'📥', config:'⚙️', reports:'🚨', medical:'🩹', equip:'📦', lunch:'🍱', gifts:'🎁', stations:'🎯', feedback:'💬', overlay:'🖥️' };
+  export:'🖨️', import:'📜', config:'⚙️', reports:'🚨', medical:'🩹', equip:'📦', lunch:'🍱', gifts:'🎁', stations:'🎯', feedback:'💬', overlay:'🖥️' };
 /* 左側選單「我的工作」每項底下的一行小字（越短越好） */
 const SDESC = { program:'今天幾點做什麼', sheets:'A4 成績單給頒獎組', results:'各項目得獎名單', accounts:'誰負責哪一組', home:'按流程開始／完成', board:'投影到大螢幕', teacher:'本班出賽與得獎', checkin:'點名到／缺', score:'輸入成績自動排名', review:'確認後公布成績',
-  mc:'照稿播報', guests:'來賓報到', watch:'手機看直播', awards:'頒獎人與集合', live:'開播與 QR Code', export:'獎狀名單與公告', import:'Excel 貼上匯入',
+  mc:'照稿播報', guests:'來賓報到', watch:'手機看直播', awards:'頒獎人與集合', live:'開播與 QR Code', export:'獎狀名單與公告', import:'輸入過往紀錄・自動判斷',
   config:'積分辦法與班級', reports:'處理現場通報', medical:'傷病登記', equip:'器材送達確認', lunch:'各班領餐', gifts:'捐贈登記', stations:'各站即時狀態', feedback:'告訴我們哪裡要改' };
 /* 首頁卡片上的按鈕文字：寫清楚要做的動作 */
 const VERB = { program:'看節目單', sheets:'印成績單', results:'查成績', accounts:'設定權限', home:'開始控場', board:'打開看板', teacher:'查本班', checkin:'開始點名', score:'登錄成績', review:'去審核', mc:'看播報稿', guests:'來賓報到',
-  watch:'看直播', awards:'安排頒獎', live:'設定直播', export:'下載名單', import:'匯入資料', config:'修改設定', reports:'看通報', medical:'登記傷病',
+  watch:'看直播', awards:'安排頒獎', live:'設定直播', export:'下載名單', import:'管理紀錄', config:'修改設定', reports:'看通報', medical:'登記傷病',
   equip:'確認器材', lunch:'領餐登記', gifts:'登記捐贈', stations:'更新站點', feedback:'寫建議' };
 /* 首頁「現場有狀況？」按鈕圖示 */
 const RICON = { equip:'📦', env:'🧹', lunch:'🍱', medic:'🩹', site:'🏫', other:'❓' };
@@ -4118,7 +4245,7 @@ const TASK_DESC = {
   results:'各項目得獎名單（前 6 名），可依年級篩選、輸入班級查詢。',
   accounts:'設定每個學校帳號負責哪一組；家長不用登入，老師登入後自動得到身分。',
   review:'裁判送來的成績確認無誤後按「公布」，全部畫面同步更新。',
-  import:'會前賽成績、選手名單、來賓名單，從 Excel 貼上就能匯入。',
+  import:'輸入過往大會紀錄，確認完畢後一鍵啟用自動判斷破紀錄（也可匯入名單與成績）。',
   export:'自動產生獎狀名單、獎品數量、成績總表、校網公告與 PO 文。',
   config:'修改總錦標積分辦法、班級數、各項目取幾名。',
   score:'選項目、輸入秒數或公尺，系統自動排名次並檢查錯誤。',
@@ -4166,7 +4293,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
-  { id:'n20261204a', roles:['sport','record','control','mc'], page:'score', title:'⏸️ 暫停系統自動標記破大會紀錄', text:'目前已標記的破大會紀錄已暫時全部取消，並暫停系統自動判斷與標記破大會紀錄。成績表上方仍保留歷屆參考紀錄，待確認清楚後再由管理員手動勾選。' },
+  { id:'n20261204a', roles:['sport','record','control','mc'], page:'import', title:'📜 新增「歷屆大會紀錄」管理與自動判斷開關', text:'原「資料匯入」頁更名為「歷屆紀錄與匯入」，預設開啟「🏆 歷屆大會紀錄」分頁：可自行輸入、核對過往大會紀錄，並先預覽會標記哪些學生；確認無誤後按「確認完畢，儲存並啟用自動判斷」才會開始自動標記破大會紀錄。未啟用前不會自動標記。' },
   { id:'n20261203c', roles:['control','record','sport','mc','checkin','award'], page:'home', title:'賽程更新：四～六年級 100 公尺改列「當天」、四年級 4×100 接力改列「會前賽」', text:'四～六年級男女 100 公尺決賽在 12/5 當天「60、100公尺決賽」時段比（和三年級 60 公尺同一段），不再列在會前賽；四年級男女 4×100 接力已在會前賽比完，改列「會前賽」。檢錄、成績登錄的項目選單分成「運動會當天比賽」「會前賽」兩組，每組都是還沒比完的排前面。' },
   { id:'n20261203b', roles:['sport','record','control'], page:'score', title:'⌨️ 成績格按 Enter／Tab 直接跳下一位；表格可直接勾「🏆 破紀錄」', text:'用電腦登錄成績時，在成績格打完按 Enter 或 Tab，游標直接跳到下一位的成績格（Shift＋Tab 回上一位），不會再停在「改姓名」等按鈕上。成績表最右邊多一欄「破大會紀錄」（個人賽、4×100、大隊接力都有），有成績的選手或班級直接勾就好，不用再到成績查詢頁標記；公布後看板、跑馬燈、成績單會醒目顯示。' },
   { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，「當天團體賽」「會前賽個人項目」兩組裡，還沒比完的都排在前面（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
@@ -4681,18 +4808,22 @@ createApp({
       e.mark = sec>=60 ? formatMinSec(sec) : sec.toFixed(2);
       autoRec(ev, e);
     }
-    /* 自動判斷破大會紀錄：自動勾的會記 recAuto，成績改慢了會自動取消；手動勾的不會被自動取消 */
-    function recOf(ev){ return ev ? MEET_RECORDS[ev.id] || null : null; }
-    function recText(ev){ const r=recOf(ev); if(!r) return ''; const v=isTimeEv(ev) ? (r.v>=60 ? formatMinSec(r.v) : r.v.toFixed(2)+' 秒') : r.v.toFixed(2)+' 公尺'; return v+'（'+r.y+' 學年 '+r.by+'）'; }
+    /* 自動判斷破大會紀錄：完全由「歷屆紀錄與匯入」頁面的開關 st.settings.autoRecord 與紀錄表 st.settings.meetRecords 控制 */
+    function isAutoRecOn(){ return !!(st.value.settings && st.value.settings.autoRecord); }
+    function recOf(ev){ if(!ev) return null; const map=st.value.settings && st.value.settings.meetRecords; return (map && map[ev.id] && typeof map[ev.id].v==='number' && !isNaN(map[ev.id].v)) ? map[ev.id] : null; }
+    function fmtRecVal(ev, v){ if(v==null || isNaN(v)) return ''; return isTimeEv(ev) ? (v>=60 ? formatMinSec(v) : v.toFixed(2)+' 秒') : v.toFixed(2)+' 公尺'; }
+    function fmtRecObj(ev, r){ if(!r || r.v==null || isNaN(r.v)) return ''; const v=fmtRecVal(ev, r.v); const info=[r.y?(r.y+' 學年'):'', r.by||''].filter(Boolean).join(' '); return info ? v+'（'+info+'）' : v; }
+    function recText(ev){ return fmtRecObj(ev, recOf(ev)); }
     /* 同一項只算成績最好的那一位（並列最好就都算），而且要比舊紀錄更快／更遠 */
     function recVal(ev,e){ if(!e || e.dq || e.code) return NaN; const v=effVal(ev,e); return (isNaN(v) || v<=0) ? NaN : v; }
-    function beatsRec(ev,e){ const r=recOf(ev); if(!r) return false; const v=recVal(ev,e); if(isNaN(v)) return false;
+    function beatsRecWith(ev,e,r){ if(!r || r.v==null || isNaN(r.v)) return false; const v=recVal(ev,e); if(isNaN(v)) return false;
       const hi=ev.better==='high'; if(hi ? !(v>r.v+1e-9) : !(v<r.v-1e-9)) return false;
       const vals=(ev.entries||[]).map(x=>recVal(ev,x)).filter(x=>!isNaN(x)); const best=hi ? Math.max(...vals) : Math.min(...vals);
       return Math.abs(v-best)<1e-9; }
-    function autoRecEv(ev){ if(!AUTO_RECORD_ENABLED || !ev || !recOf(ev)) return; (ev.entries||[]).forEach(e=>{ const b=beatsRec(ev,e);
-      if(b && !e.record){ e.record=true; e.recAuto=true; log('自動標記破大會紀錄：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); toast('🏆 破大會紀錄！'+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); }
-      else if(!b && e.record && e.recAuto){ delete e.record; delete e.recAuto; log('成績更動，取消自動破紀錄標記：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); } }); }
+    function beatsRec(ev,e){ return beatsRecWith(ev, e, recOf(ev)); }
+    function autoRecEv(ev, silent){ if(!isAutoRecOn() || !ev) return; const r=recOf(ev); (ev.entries||[]).forEach(e=>{ const b=r ? beatsRecWith(ev,e,r) : false;
+      if(b && !e.record){ e.record=true; e.recAuto=true; if(!silent){ log('自動標記破大會紀錄：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+fmtRecObj(ev,r)+'）'); toast('🏆 破大會紀錄！'+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+fmtRecObj(ev,r)+'）'); } }
+      else if(!b && e.record && e.recAuto){ delete e.record; delete e.recAuto; if(!silent) log('成績更動，取消自動破紀錄標記：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); } }); }
     function autoRec(ev,e){ autoRecEv(ev); }
     function normPreMark(e){
       if(!e) return;
@@ -6233,8 +6364,113 @@ createApp({
     const postSocial = computed(()=>{ const s=st.value.settings; const head='🏃‍♀️🏃 楠梓國小 '+s.title+'｜活力躍動 魅力楠梓\n\n'; const tail='\n\n為所有努力奔跑的孩子們喝采👏\n#楠梓國小 #校慶運動會 #活力躍動魅力楠梓'; if(postScope.value==='champ') return head+'🏆 總錦標積分排行\n'+champLines(true)+tail; return head+postEvents().map(e=>'🏅 '+evLines(e,true)).join('\n\n')+tail; });
     const remindText = computed(()=>'各位導師好：\n全員賽跑得獎名單尚未填報的班級如下，請於今日內至運動會系統「導師查詢」填報，謝謝！\n'+allrunMissing.value.map(clsLabel).join('、')+'\n——紀錄組');
 
-    /* ----- 匯入 ----- */
-    const imType = ref('results'); const imRaw = ref(''); const imRows = ref([]); const imHeaders = ref([]);
+    /* ----- 歷屆大會紀錄管理 & 資料匯入 ----- */
+    const imType = ref('records'); const imRaw = ref(''); const imRows = ref([]); const imHeaders = ref([]);
+    const recCat = ref('all'); const recPrevOpen = ref(false); const recDirty = ref(false);
+    const recDraft = reactive({});
+    function recDraftItem(id){ if(!recDraft[id]) recDraft[id]={ markStr:'', y:'', by:'', note:'' }; return recDraft[id]; }
+    function recNumToInput(ev, v){ if(v==null || isNaN(v)) return ''; return isTimeEv(ev) ? (v>=60 ? formatMinSec(v) : v.toFixed(2)) : v.toFixed(2); }
+    function syncRecDraftFromSettings(force){
+      if(recDirty.value && !force) return;
+      const saved = (st.value.settings && st.value.settings.meetRecords) || {};
+      (st.value.events||[]).forEach(ev=>{
+        const r = saved[ev.id];
+        recDraft[ev.id] = r && typeof r.v==='number' && !isNaN(r.v)
+          ? { markStr:recNumToInput(ev, r.v), y:String(r.y||''), by:String(r.by||''), note:String(r.note||'') }
+          : { markStr:'', y:'', by:'', note:'' };
+      });
+      recDirty.value = false;
+    }
+    watch(()=>[st.value.events.length, st.value.settings && st.value.settings.meetRecords], ()=>{ syncRecDraftFromSettings(false); }, { immediate:true, deep:true });
+    const recTableEvents = computed(()=> st.value.events.filter(ev=> recCat.value==='all' || ev.cat===recCat.value));
+    function parseRecDraftItem(ev){
+      const d = recDraft[ev.id]; if(!d) return null;
+      const s = String(d.markStr||'').trim(); if(!s) return null;
+      const v = isTimeEv(ev) ? parseTimeSec(s) : parseFloat(s.replace(/[^\d.]/g,''));
+      if(isNaN(v) || v<=0) return { err:true };
+      const obj = { v: Math.round(v*100)/100, y:String(d.y||'').trim(), by:String(d.by||'').trim() };
+      if(String(d.note||'').trim()) obj.note = String(d.note).trim();
+      return obj;
+    }
+    function recDraftParsed(ev){ const p=parseRecDraftItem(ev); return (p && !p.err) ? p : null; }
+    function recDraftErr(ev){ const p=parseRecDraftItem(ev); return !!(p && p.err); }
+    function bestEntryOf(ev){ const r=ranked(ev); return (r[0] && r[0].place===1) ? r[0].e : null; }
+    function recRowBeats(ev){ const p=recDraftParsed(ev); if(!p) return false; return (ev.entries||[]).some(e=>beatsRecWith(ev,e,p)); }
+    const recPreviewErrs = computed(()=> st.value.events.filter(ev=>recDraftErr(ev)));
+    const recFilledCount = computed(()=> st.value.events.filter(ev=>!!recDraftParsed(ev)).length);
+    const recPreviewList = computed(()=>{
+      const out=[];
+      st.value.events.forEach(ev=>{
+        const r = recDraftParsed(ev); if(!r) return;
+        (ev.entries||[]).forEach(e=>{ if(beatsRecWith(ev,e,r)) out.push({ ev, e, rec:r }); });
+      });
+      return out;
+    });
+    function clearRecDraftRow(id){ recDraft[id]={ markStr:'', y:'', by:'', note:'' }; recDirty.value=true; }
+    function loadDefaultRecDraft(){
+      if(!need('data')) return;
+      ask('要把舊表（100～112 學年參考紀錄）帶入目前編輯表格嗎？只會填入表格讓您核對修改，不會立刻啟用自動判斷。', ()=>{
+        (st.value.events||[]).forEach(ev=>{
+          const r = MEET_RECORDS[ev.id];
+          recDraft[ev.id] = r
+            ? { markStr:recNumToInput(ev, r.v), y:String(r.y||''), by:String(r.by||''), note:String(r.note||'') }
+            : { markStr:'', y:'', by:'', note:'' };
+        });
+        recDirty.value = true;
+        toast('已帶入舊表參考值，請核對修改後再按儲存或啟用');
+      });
+    }
+    function saveMeetRecords(enableAuto){
+      if(!need('data')) return;
+      if(recPreviewErrs.value.length){ toast('有 '+recPreviewErrs.value.length+' 筆紀錄格式有誤（紅框），請先修正', true); return; }
+      const map = {};
+      st.value.events.forEach(ev=>{ const p=recDraftParsed(ev); if(p) map[ev.id]=p; });
+      if(!st.value.settings) st.value.settings = {};
+      st.value.settings.meetRecords = map;
+      st.value.settings.autoRecord = !!enableAuto;
+      st.value.settings.recCleared20261204 = true;
+      recDirty.value = false;
+      if(enableAuto){
+        st.value.events.forEach(ev=>autoRecEv(ev, true));
+        const cnt = recPreviewList.value.length;
+        log('儲存過往大會紀錄（'+Object.keys(map).length+' 項）並啟用自動判斷：已比對標記 '+cnt+' 筆破紀錄');
+        toast('✅ 已儲存紀錄並啟用自動判斷！目前共標記 '+cnt+' 筆破大會紀錄');
+      } else {
+        log('儲存過往大會紀錄（'+Object.keys(map).length+' 項，暫停自動判斷）');
+        toast('💾 已儲存 '+Object.keys(map).length+' 項過往紀錄（目前維持暫停自動判斷）');
+      }
+      if(FORMAL) setTimeout(fbPush, 100);
+    }
+    function confirmEnableAutoRec(){
+      if(!need('data')) return;
+      if(recPreviewErrs.value.length){ toast('有 '+recPreviewErrs.value.length+' 筆紀錄格式有誤（紅框），請先修正', true); return; }
+      const n = recFilledCount.value, hits = recPreviewList.value.length;
+      if(n===0){ toast('目前表格裡還沒有輸入任何過往大會紀錄喔', true); return; }
+      ask('確定儲存目前 '+n+' 項過往大會紀錄，並「啟用系統自動判斷破紀錄」嗎？\n\n依目前成績立即比對，將自動標記 '+hits+' 筆破大會紀錄；之後新登錄的成績也會自動判斷。', ()=>saveMeetRecords(true));
+    }
+    function pauseAutoRecord(){
+      if(!need('data')) return;
+      if(!st.value.settings) st.value.settings = {};
+      st.value.settings.autoRecord = false;
+      log('暫停系統自動判斷破大會紀錄');
+      toast('⏸️ 已暫停自動判斷破大會紀錄（不會再自動標記）');
+      if(FORMAL) setTimeout(fbPush, 100);
+    }
+    function clearAllRecMarks(){
+      if(!need('data')) return;
+      let cnt = 0;
+      (st.value.events||[]).forEach(ev=>(ev.entries||[]).forEach(e=>{ if(e && (e.record || e.recAuto)) cnt++; }));
+      if(!cnt){ toast('目前沒有任何學生被標記破大會紀錄'); return; }
+      ask('確定要清除目前全部 '+cnt+' 筆「破大會紀錄」標記嗎？（此動作也會同步暫停自動判斷，避免馬上又被自動標回）', ()=>{
+        (st.value.events||[]).forEach(ev=>(ev.entries||[]).forEach(e=>{ if(e && (e.record || e.recAuto)){ delete e.record; delete e.recAuto; } }));
+        if(!st.value.settings) st.value.settings = {};
+        st.value.settings.autoRecord = false;
+        st.value.settings.recCleared20261204 = true;
+        log('手動清除全部破大會紀錄標記（共 '+cnt+' 筆）並暫停自動判斷');
+        toast('🧹 已清除 '+cnt+' 筆破大會紀錄標記（已暫停自動判斷）');
+        if(FORMAL) setTimeout(fbPush, 100);
+      });
+    }
     const imMode = ref('replace'); const imAfter = ref('review');
     const imTemplate = computed(()=> imType.value==='results'
       ? [['項目','年級','性別','班級','姓名','成績','名次'],['樂樂棒球擲遠','4','女','401','王小美','25.30',''],['60公尺','五','男','五年三班','陳大明','9.84',''],['大隊接力','6','','601','','','1']]
@@ -6807,13 +7043,13 @@ createApp({
       st.value.timeline.forEach(x=>{ const ids=x.eventIds||[]; if(r4pre.some(e=>ids.includes(e.id))){ x.eventIds=ids.filter(id=>!r4pre.some(e=>e.id===id)); changed=true; } });
       if(changed) log('賽程調整：'+(moved.length?moved.map(b=>b==='100公尺'?'四～六年級 100 公尺改為當天':b==='r4pre'?'四年級 4×100 接力改為會前賽':'三年級 60 公尺改為當天').join('、'):'三年級 60 公尺、四～六年級 100 公尺改為當天')+(t?'（'+t.time+' '+t.title+'）':''));
     }, { immediate:true });
-    /* 2026-12-04：暫停系統自動標記破大會紀錄，並一次性清除目前已標記的破紀錄（待確認清楚後再手動勾選或重新開啟 AUTO_RECORD_ENABLED） */
+    /* 2026-12-04：依 st.settings.autoRecord 決定是否自動比對；未啟用前做一次性清除舊標記 */
     watch(()=>(!FORMAL || (fb.ready && fb.namesOk)) && can('config'), ok=>{
       if(!ok) return;
-      if(AUTO_RECORD_ENABLED){ st.value.events.forEach(autoRecEv); return; }
+      if(isAutoRecOn()){ st.value.events.forEach(ev=>autoRecEv(ev, true)); return; }
       if(st.value.settings && st.value.settings.recCleared20261204) return;
       nextTick(()=>{
-        if(st.value.settings && st.value.settings.recCleared20261204) return;
+        if(isAutoRecOn() || (st.value.settings && st.value.settings.recCleared20261204)) return;
         let cleared = 0;
         (st.value.events||[]).forEach(ev=>{
           (ev.entries||[]).forEach(e=>{
@@ -7089,6 +7325,7 @@ createApp({
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
       exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, BR_SIZE, brSizeMsg, brClasses, brMissing, brRemindText, brEdit, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
+      isAutoRecOn, fmtRecVal, fmtRecObj, recCat, recPrevOpen, recDirty, recDraft, recDraftItem, recTableEvents, recDraftParsed, recDraftErr, bestEntryOf, recRowBeats, recPreviewErrs, recFilledCount, recPreviewList, clearRecDraftRow, loadDefaultRecDraft, saveMeetRecords, confirmEnableAutoRec, pauseAutoRecord, clearAllRecMarks,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
   }
