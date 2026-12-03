@@ -5949,10 +5949,7 @@ createApp({
       if(!B.length){ toast('請先填入大隊接力隊員姓名',true); return; }
       if(brBad.value){ toast(brBad.value,true); return; }
       const sizeMsg = brSizeMsg(B.length);
-      if(sizeMsg){
-        if(arHelper.value || can('data')){ ask('大隊接力名單'+sizeMsg+'。確定仍要送出嗎？（管理員代填，可略過人數檢查）', ()=>saveBr(B)); return; }
-        toast('大隊接力名單'+sizeMsg+'，請補齊或刪除後再送出',true); return;
-      }
+      if(sizeMsg){ ask('提醒：大隊接力名單'+sizeMsg+'。\n若是臨時更換或還沒確定，可以先送出，之後再回來修改。確定要送出嗎？', ()=>saveBr(B)); return; }
       saveBr(B);
     }
     function saveBr(B){
