@@ -2672,7 +2672,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <button class="btn btn-primary" @click="downloadCertXlsx()">📊 下載 Excel（套印用）</button>
           </div>
         </div>
-        <div class="small muted mb-2">共 {{ certMergeRows.length-1 }} 張獎狀（下表一人一列共 {{ certRows.length-1 }} 筆）；下載的 Excel「套印用」一張獎狀一列：年級、班分開，接力隊員合併同一列，成績寫成「13秒30」，可直接用 Word「合併列印」。<b v-if="certMergeRows.slice(1).some(r=>r[10])" style="color:#b45309">有 {{ certMergeRows.slice(1).filter(r=>r[10]).length }} 張待補資料，見 Excel「核對提醒」欄。</b></div>
+        <div class="small muted mb-2">共 {{ certMergeRows.length-1 }} 張獎狀（下表一人一列共 {{ certRows.length-1 }} 筆）；下載的 Excel 分「個人賽」「團體賽」「全員賽跑」工作表，一張獎狀一列（標楷體粗體、置中），團體隊員在同一格換行，成績寫成「13秒30」，可直接用 Word「合併列印」。<b v-if="certMergeRows.slice(1).some(r=>r[10])" style="color:#b45309">有 {{ certMergeRows.slice(1).filter(r=>r[10]).length }} 張待補資料，見 Excel「核對提醒」欄。</b></div>
         <div class="flex flex-wrap gap-2 mb-2" v-if="certRows.length>2"><span class="small muted" style="align-self:center">快速跳到：</span><button v-for="b in [...new Set(certRows.slice(1).map(r=>r[0]))]" :key="b" class="tag tag-link" :style="{ borderColor:toneOf(b), color:toneOf(b) }" @click="jumpRow('cert', b)">{{ b }}</button></div>
         <div class="tblwrap" style="max-height:520px;overflow:auto">
           <table class="tbl cards export-tbl">
@@ -5918,7 +5918,7 @@ createApp({
       if(certFilter.value==='all' || certFilter.value==='allrun') allrunClasses.value.forEach(c=>{ const s=st.value.allrun[c]; if(s) s.groups.forEach((g,gi)=>g.forEach((n,ni)=>rows.push(['全員賽跑','第'+(gi+1)+'組','第'+ZH[ni+1]+'名',clsLabel(c),n,'']))); });
       return rows;
     });
-    /* ===== 獎狀套印用（115.12.03）：一張獎狀一列，年級／班分開、接力隊員合併在同一列、成績寫成「13秒30」「1分07秒64」 ===== */
+    /* ===== 獎狀套印用（115.12.03）：個人賽／團體賽／全員賽跑分工作表，一張獎狀一列；標楷體粗體、全部置中；團體姓名同一格換行（4人2個一行、大隊接力3個一行） ===== */
     function certMarkTxt(ev,e){
       if(e.code) return '';
       if(e.mark==='' || e.mark==null) return '';
@@ -5934,36 +5934,66 @@ createApp({
     }
     function certClsParts(c){
       const m=String(c||'').match(/^(\d+)-(\d+)$/);
-      return m ? { g:(ZH[+m[1]]||m[1])+'年', n:String(+m[2]), full:(ZH[+m[1]]||m[1])+'年'+(+m[2])+'班' } : { g:'', n:'', full:clsLabel(c) };
+      return m ? { g:ZH[+m[1]]||m[1], n:String(+m[2]), full:(ZH[+m[1]]||m[1])+'年'+(+m[2])+'班' } : { g:'', n:'', full:clsLabel(c) };
     }
-    const certMergeRows = computed(()=>{
-      const rows=[['年級','班','班級','姓名','人數','組別','項目','名次','成績','破紀錄','核對提醒']];
+    const CERT_HEAD = ['年級','班','班級','姓名','年級','性別','項目','名次','成績','破紀錄','核對提醒'];
+    const certSheets = computed(()=>{
+      const ind=[CERT_HEAD.slice()], team=[CERT_HEAD.slice()], allrun=[['年級','班','班級','姓名','年級','組別','項目','名次']];
       if(certFilter.value!=='allrun') st.value.events.filter(isPub).filter(e=>certFilter.value==='all' || (certFilter.value==='relay')===(e.cat==='relay')).sort((a,b)=>a.order-b.order).forEach(ev=>{
-        const grp=(ZH[ev.grade]||ev.grade)+'年級'+(ev.gender==='男'?'男生組':ev.gender==='女'?'女生組':'');
+        const isTeam = ev.cat==='relay' || ev.team;
+        const sex = ev.gender==='男' ? '男童' : ev.gender==='女' ? '女童' : '';
+        const gz = ZH[ev.grade]||String(ev.grade||'');
         ranked(ev).forEach(x=>{
           if(!x.place || x.place>ev.awardTop) return;
           const p=certClsParts(x.e.cls), notes=[];
           let names=[];
           if(isR4Ev(ev)){ names=r4RosterOf(ev, x.e.cls, true).main; if(!names.length) notes.push('導師尚未填 4×100 選手名單'); }
-          else if(x.e.name){ names=String(x.e.name).split(/[、,，]+/).map(v=>v.trim()).filter(Boolean); }
-          else if(ev.cat==='relay'){ notes.push('班級隊伍，請補上隊員姓名'); }
-          if(!names.length && ev.cat!=='relay') notes.push('缺姓名');
+          else if(x.e.name){ names=String(x.e.name).split(/[、,，\n]+/).map(v=>v.trim()).filter(Boolean); }
+          else if(isTeam){ notes.push('班級隊伍，請補上隊員姓名'); }
+          if(!names.length && !isTeam) notes.push('缺姓名');
           const mk=certMarkTxt(ev,x.e); if(!mk && ev.better!=='place') notes.push('缺成績');
           if(x.tieBreak) notes.push('同成績，名次依現場判定');
-          rows.push([p.g, p.n, p.full, names.join('　'), names.length||'', grp, ev.base, '第'+ZH[x.place]+'名', mk, x.e.record?'破大會紀錄':'', notes.join('；')]);
+          let nameCell;
+          if(isTeam){ const per = ev.base==='大隊接力' ? 3 : 2, lines=[]; for(let i=0;i<names.length;i+=per) lines.push(names.slice(i,i+per).join('　')); nameCell=lines.join('\n'); }
+          else nameCell=names.join('　');
+          (isTeam?team:ind).push([p.g||gz, p.n, p.full, nameCell, gz, sex, ev.base, '第'+ZH[x.place]+'名', mk, x.e.record?'破大會紀錄':'', notes.join('；')]);
         });
       });
       if(certFilter.value==='all' || certFilter.value==='allrun') allrunClasses.value.forEach(c=>{ const s=st.value.allrun[c]; if(!s) return; const p=certClsParts(c);
-        s.groups.forEach((g,gi)=>g.forEach((n,ni)=>{ if(n) rows.push([p.g, p.n, p.full, n, 1, '第'+(gi+1)+'組', '全員賽跑', '第'+ZH[ni+1]+'名', '', '', '']); })); });
-      return rows;
+        s.groups.forEach((g,gi)=>g.forEach((n,ni)=>{ if(n) allrun.push([p.g, p.n, p.full, n, p.g, '第'+(gi+1)+'組', '全員賽跑', '第'+ZH[ni+1]+'名']); })); });
+      return { ind, team, allrun };
     });
+    const certMergeRows = computed(()=>{ const s=certSheets.value; return [CERT_HEAD, ...s.ind.slice(1), ...s.team.slice(1), ...s.allrun.slice(1).map(r=>[...r,'','',''])]; });
+    /* 套印 Excel 樣式：Excel 元件不寫字型，下載前直接改 styles.xml：全部標楷體粗體 14、水平垂直置中、自動換行 */
+    function certStyleXlsx(bin){
+      try{ const z=XLSX.CFB.read(new Uint8Array(bin),{type:'array'});
+        z.FullPaths.forEach((p,i)=>{ if(!/xl\/styles\.xml$/.test(p)) return; const f=z.FileIndex[i];
+          let x=new TextDecoder().decode(f.content);
+          x=x.replace(/<font>[\s\S]*?<\/font>|<font\/>/g, '<font><b/><sz val="14"/><color theme="1"/><name val="標楷體"/><family val="4"/><charset val="136"/></font>');
+          x=x.replace(/<cellXfs([^>]*)>([\s\S]*?)<\/cellXfs>/, (m,attr,body)=>'<cellXfs'+attr+'>'+body.replace(/<xf\b([^>]*?)(\/>|>([\s\S]*?)<\/xf>)/g,(mm,a,end,inner)=>{
+            const aa=a.replace(/\sapplyAlignment="[^"]*"/,'').replace(/\sapplyFont="[^"]*"/,'');
+            const keep=(inner||'').replace(/<alignment[^>]*\/>/g,'');
+            return '<xf'+aa+' applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/>'+keep+'</xf>'; })+'</cellXfs>');
+          f.content=new TextEncoder().encode(x); f.size=f.content.length; });
+        return XLSX.CFB.write(z,{fileType:'zip',type:'array'}); }catch(e){ console.warn('字型樣式未寫入', e); return bin; }
+    }
+    function certSheet(rows, widths, lineH){
+      const ws=sheetFrom(rows.map(r=>r.map(v=>v==null?'':String(v))), widths);
+      ws['!rows']=rows.map((r,i)=>{ const n=i===0?1:Math.max(1, ...r.map(v=>String(v==null?'':v).split('\n').length)); return { hpt: Math.max(24, n*lineH+8) }; });
+      return ws;
+    }
     async function downloadCertXlsx(){
       if(!window.XLSX){ toast('Excel 元件沒載入，請改用「複製表格」',true); return; }
-      const wb=XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, sheetFrom(certMergeRows.value,[6,5,10,34,6,14,14,9,12,10,26]), '套印用');
+      const s=certSheets.value, wb=XLSX.utils.book_new();
+      const W=[6,5,11,14,6,7,14,10,13,11,28];
+      if(s.ind.length>1) XLSX.utils.book_append_sheet(wb, certSheet(s.ind, W, 20), '個人賽');
+      if(s.team.length>1) XLSX.utils.book_append_sheet(wb, certSheet(s.team, [6,5,11,26,6,7,16,10,14,11,28], 20), '團體賽');
+      if(s.allrun.length>1) XLSX.utils.book_append_sheet(wb, certSheet(s.allrun, [6,5,11,14,6,9,12,10], 20), '全員賽跑');
+      if(!wb.SheetNames.length){ toast('目前沒有可套印的獎狀',true); return; }
       XLSX.utils.book_append_sheet(wb, sheetFrom(certRows.value), '核對清單');
-      XLSX.utils.book_append_sheet(wb, sheetFrom([['Word 合併列印說明'],['1. 「套印用」一列＝一張獎狀，直接在 Word「郵件→選取收件者→使用現有清單」選這個工作表。'],['2. 獎狀可這樣放欄位：«年級» «班» 班　«姓名»　同學／榮獲……«組別» «項目» «名次»　成績：«成績»'],['3. 接力隊員已合併在「姓名」一格（以全形空白隔開）；「人數」可用來判斷版面。'],['4. 「核對提醒」有字的列請先補資料再印；「核對清單」是原本一人一列的格式，方便逐筆核對。']],[90]), '說明');
-      await saveBlob('獎狀套印名單_'+st.value.settings.date+'.xlsx', new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]));
+      XLSX.utils.book_append_sheet(wb, sheetFrom([['Word 合併列印說明'],['1. 「個人賽」「團體賽」「全員賽跑」各一個工作表，一列＝一張獎狀；Word「郵件→選取收件者→使用現有清單」選對應的工作表。'],['2. 年級只寫國字（如「六」），獎狀可放：«年級»年«班»班　«姓名»……«年級»年級«性別»組 «項目» «名次»　成績：«成績»'],['3. 團體賽隊員都在「姓名」同一格：4×100 每 2 人換一行，大隊接力每 3 人換一行。'],['4. 「核對提醒」有字的列請先補資料再印；「核對清單」是原本一人一列的格式。']],[100]), '說明');
+      const bin=certStyleXlsx(XLSX.write(wb,{bookType:'xlsx',type:'array'}));
+      await saveBlob('獎狀套印名單_'+st.value.settings.date+'.xlsx', new Blob([bin]));
     }
     const prizeRows = computed(()=>{
       const rows=[['獎項','組數','取前','獎勵內容','預估份數','已確定']];
