@@ -1923,9 +1923,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <h2 class="h-sec">🏁 大隊接力 隊員名單填報（{{ clsLabel(tCls) }}）</h2>
             <span :class="['chip', isBrDone(tCls) ? 'st-published' : 'tag-todo']">{{ isBrDone(tCls) ? '✔ 已送出 '+st.relay4[tCls].Bat : '○ 尚未送出' }}</span>
           </div>
-          <p class="small muted mb-3">一行一個名字（可直接從 Excel 複製一整欄貼上，也可用「、」或空白隔開）。兩個字的名字請不要在中間空格。送出後紀錄組的獎狀名單會自動帶入，每 3 人一行。</p>
+          <p class="small muted mb-3">每班 {{ BR_SIZE }} 人，一行一個名字（可直接從 Excel 複製一整欄貼上，也可用「、」或空白隔開）。兩個字的名字請不要在中間空格。送出後紀錄組的獎狀名單會自動帶入，每 3 人一行。</p>
           <textarea id="brText" class="inp" rows="10" v-model="brText" aria-label="大隊接力隊員姓名" placeholder="王小明&#10;李大華&#10;陳一心&#10;（一行一個名字）" :class="{err: brTried && !brParsed.length}"></textarea>
-          <div class="small mt-1"><b>讀到 {{ brParsed.length }} 人</b><span v-if="brBad" style="color:var(--bad);font-weight:700">　⚠ {{ brBad }}</span></div>
+          <div class="small mt-1"><b :style="{ color: brParsed.length===BR_SIZE ? 'var(--ok,#15803d)' : '' }">讀到 {{ brParsed.length }} 人／應 {{ BR_SIZE }} 人{{ brParsed.length===BR_SIZE ? ' ✓' : '' }}</b><span v-if="brParsed.length && brParsed.length!==BR_SIZE" style="color:var(--bad);font-weight:700">　⚠ {{ brSizeMsg(brParsed.length) }}</span><span v-if="brBad" style="color:var(--bad);font-weight:700">　⚠ {{ brBad }}</span></div>
           <div v-if="brParsed.length" class="card-flat mt-2 mb-3" style="padding:10px 14px;line-height:1.9">
             <div class="small muted mb-1">獎狀上會這樣排（每 3 人一行）：</div>
             <div v-for="(l,li) in Array.from({length:Math.ceil(brParsed.length/3)},(_,i)=>brParsed.slice(i*3,i*3+3))" :key="li" style="font-size:18px;font-weight:700;letter-spacing:2px">{{ l.join('　') }}</div>
@@ -2804,9 +2804,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="bar mb-2"><i :style="{width:(brClasses.length ? brClasses.filter(isBrDone).length/brClasses.length*100 : 0)+'%'}"></i></div>
         <div class="small muted mb-3">已交 {{ brClasses.filter(isBrDone).length }} 班／共 {{ brClasses.length }} 班（四～六年級）</div>
         <div class="flex flex-wrap gap-2">
-          <button v-for="c in brClasses" :key="c" :class="['chip', isBrDone(c)?'st-published':'tag-todo']" style="cursor:pointer" @click="brEdit(c)" :title="isBrDone(c) ? '點一下查看或修改名單' : '還沒送出，點一下代填'">{{ isBrDone(c) ? '✓' : '○' }} {{ clsLabel(c) }}<template v-if="isBrDone(c)">（{{ brNamesOf(c).length }}人）</template></button>
+          <button v-for="c in brClasses" :key="c" :class="['chip', isBrDone(c)?'st-published':'tag-todo']" style="cursor:pointer" @click="brEdit(c)" :title="isBrDone(c) ? '點一下查看或修改名單' : '還沒送出，點一下代填'">{{ isBrDone(c) ? (brNamesOf(c).length===BR_SIZE ? '✓' : '⚠') : '○' }} {{ clsLabel(c) }}<template v-if="isBrDone(c)">（{{ brNamesOf(c).length }}人）</template></button>
         </div>
-        <p class="small muted mt-2">點任一班級可開啟該班的大隊接力名單，查看、修改或代填（總控、管理員可改別班）。</p>
+        <p class="small muted mt-2">⚠ 表示人數不是 {{ BR_SIZE }} 人。點任一班級可開啟該班的大隊接力名單，查看、修改或代填（總控、管理員可改別班）。</p>
       </div>
       <div v-if="exTab==='br' && brClasses.some(isBrDone)" class="card mt-4">
         <div class="flex justify-between flex-wrap gap-2 items-center mb-3">
@@ -2816,7 +2816,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <details v-for="c in brClasses.filter(isBrDone)" :key="c" class="card-flat mb-2" :open="brClasses.filter(isBrDone).length<=6">
           <summary class="flex items-center gap-2 flex-wrap cursor-pointer" style="min-height:40px">
             <b style="font-size:17px">{{ clsLabel(c) }}</b>
-            <span class="chip st-none" style="font-size:13px">{{ brNamesOf(c).length }} 人</span>
+            <span class="chip st-none" style="font-size:13px">{{ brNamesOf(c).length }} 人</span><span v-if="brNamesOf(c).length!==BR_SIZE" class="small" style="color:var(--bad);font-weight:700">⚠ {{ brSizeMsg(brNamesOf(c).length) }}</span>
             <span class="small muted">{{ st.relay4[c].Bat }} 送出<template v-if="st.relay4[c].Bby">・{{ st.relay4[c].Bby }}</template></span>
             <button class="btn btn-sm" @click.prevent="brEdit(c)">修改</button>
           </summary>
@@ -5931,6 +5931,8 @@ createApp({
     function isBrCls(c){ const m=String(c||'').match(/^(\d)-\d+$/); return !!m && (st.value.events||[]).some(e=>e.base==='大隊接力' && +e.grade===+m[1]); }
     function brNamesOf(c){ const d=st.value.relay4 && st.value.relay4[c]; return d && Array.isArray(d.B) ? d.B.map(x=>String(x||'').trim()).filter(Boolean) : []; }
     function isBrDone(c){ return brNamesOf(c).length>0; }
+    const BR_SIZE = 20; // 大隊接力每班固定 20 人（115.12.03 聰彬確認）
+    function brSizeMsg(n){ return n===BR_SIZE ? '' : (n<BR_SIZE ? '只有 '+n+' 人，還少 '+(BR_SIZE-n)+' 人' : '有 '+n+' 人，多了 '+(n-BR_SIZE)+' 人')+'（每班 '+BR_SIZE+' 人）'; }
     const brText = ref('');
     const brTried = ref(false);
     function loadBrDraft(){ brText.value = brNamesOf(tCls.value).join('\n'); brTried.value=false; }
@@ -5946,11 +5948,20 @@ createApp({
       const B=brParsed.value.slice();
       if(!B.length){ toast('請先填入大隊接力隊員姓名',true); return; }
       if(brBad.value){ toast(brBad.value,true); return; }
+      const sizeMsg = brSizeMsg(B.length);
+      if(sizeMsg){
+        if(arHelper.value || can('data')){ ask('大隊接力名單'+sizeMsg+'。確定仍要送出嗎？（管理員代填，可略過人數檢查）', ()=>saveBr(B)); return; }
+        toast('大隊接力名單'+sizeMsg+'，請補齊或刪除後再送出',true); return;
+      }
+      saveBr(B);
+    }
+    function saveBr(B){
+      const c=tCls.value;
       if(!st.value.relay4 || typeof st.value.relay4!=='object') st.value.relay4={};
-      st.value.relay4[tCls.value] = Object.assign({}, st.value.relay4[tCls.value]||{}, {
+      st.value.relay4[c] = Object.assign({}, st.value.relay4[c]||{}, {
         B, Bat:(new Date().getMonth()+1)+'/'+pad(new Date().getDate())+' '+hhmm(),
         Bby:(FORMAL && fb.user ? String(fb.user.name||fb.email) : roleObj.value.name) });
-      log('大隊接力名單送出：'+clsLabel(tCls.value)+'（'+B.length+' 人）');
+      log('大隊接力名單送出：'+clsLabel(c)+'（'+B.length+' 人）');
       toast('已送出大隊接力名單（'+B.length+' 人），得獎時會自動帶入獎狀名單');
     }
     const brClasses = computed(()=>allrunClasses.value.filter(isBrCls));
@@ -6024,7 +6035,7 @@ createApp({
       const p=certClsParts(x.e.cls), notes=[];
       let names=[];
       if(isR4Ev(ev)){ names=r4RosterOf(ev, x.e.cls, true).main; if(!names.length) notes.push('導師尚未填 4×100 選手名單'); }
-      else if(ev.base==='大隊接力' && isBrDone(x.e.cls)){ names=brNamesOf(x.e.cls); }
+      else if(ev.base==='大隊接力' && isBrDone(x.e.cls)){ names=brNamesOf(x.e.cls); const sm=brSizeMsg(names.length); if(sm) notes.push('大隊接力名單'+sm); }
       else if(x.e.name){ names=String(x.e.name).split(/[、,，\n]+/).map(v=>v.trim()).filter(Boolean); }
       else if(ev.base==='大隊接力'){ notes.push('導師尚未填大隊接力名單'); }
       else if(isTeam){ notes.push('班級隊伍，請補上隊員姓名'); }
@@ -7058,7 +7069,7 @@ createApp({
       gFilter, gKind, guestList, ng, arrive, addGuest, personText, personMark, shortTitle, batchesOf, presenterOf, toggleAbsent, readyBatchObj, batchTime, winnersOf, winnerGroups, awardIssues, teacherCalls, sync, toggleCloud, canEmbed, embedUrl,
       batchInfo, readyBatch, doneBatch,
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
-      exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, brClasses, brMissing, brRemindText, brEdit, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
+      exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, BR_SIZE, brSizeMsg, brClasses, brMissing, brRemindText, brEdit, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
