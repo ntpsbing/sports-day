@@ -2669,10 +2669,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <button class="btn" @click="printReport('獎狀套印名單','範圍：'+({all:'全部獎狀',ind:'個人項目（會前賽）',relay:'團體接力',allrun:'全員賽跑'}[certFilter]||certFilter),certRows,'color',{checkCol:'核對',groupMode:'cert'})" :disabled="certRows.length<2">🖨 彩色</button>
             <button class="btn" @click="printReport('獎狀套印名單','範圍：'+({all:'全部獎狀',ind:'個人項目（會前賽）',relay:'團體接力',allrun:'全員賽跑'}[certFilter]||certFilter),certRows,'pdf',{checkCol:'核對',groupMode:'cert'})" :disabled="certRows.length<2">📄 存成 PDF</button>
             <button class="btn" @click="copyTable(certRows)">複製表格</button>
-            <button class="btn btn-primary" @click="downloadXlsx(certRows,'獎狀名單')">📊 下載 Excel</button>
+            <button class="btn btn-primary" @click="downloadCertXlsx()">📊 下載 Excel（套印用）</button>
           </div>
         </div>
-        <div class="small muted mb-2">共 {{ certRows.length-1 }} 張；文書組可直接用 Word「合併列印」套印獎狀。</div>
+        <div class="small muted mb-2">共 {{ certMergeRows.length-1 }} 張獎狀（下表一人一列共 {{ certRows.length-1 }} 筆）；下載的 Excel「套印用」一張獎狀一列：年級、班分開，接力隊員合併同一列，成績寫成「13秒30」，可直接用 Word「合併列印」。<b v-if="certMergeRows.slice(1).some(r=>r[10])" style="color:#b45309">有 {{ certMergeRows.slice(1).filter(r=>r[10]).length }} 張待補資料，見 Excel「核對提醒」欄。</b></div>
         <div class="flex flex-wrap gap-2 mb-2" v-if="certRows.length>2"><span class="small muted" style="align-self:center">快速跳到：</span><button v-for="b in [...new Set(certRows.slice(1).map(r=>r[0]))]" :key="b" class="tag tag-link" :style="{ borderColor:toneOf(b), color:toneOf(b) }" @click="jumpRow('cert', b)">{{ b }}</button></div>
         <div class="tblwrap" style="max-height:520px;overflow:auto">
           <table class="tbl cards export-tbl">
@@ -5918,6 +5918,53 @@ createApp({
       if(certFilter.value==='all' || certFilter.value==='allrun') allrunClasses.value.forEach(c=>{ const s=st.value.allrun[c]; if(s) s.groups.forEach((g,gi)=>g.forEach((n,ni)=>rows.push(['全員賽跑','第'+(gi+1)+'組','第'+ZH[ni+1]+'名',clsLabel(c),n,'']))); });
       return rows;
     });
+    /* ===== 獎狀套印用（115.12.03）：一張獎狀一列，年級／班分開、接力隊員合併在同一列、成績寫成「13秒30」「1分07秒64」 ===== */
+    function certMarkTxt(ev,e){
+      if(e.code) return '';
+      if(e.mark==='' || e.mark==null) return '';
+      if(isTimeEv(ev)){
+        const t=parseTimeSec(e.mark); if(isNaN(t)) return String(e.mark);
+        const tot=Math.round((t+penaltySec(e))*100)/100, m=Math.floor(tot/60), sec=Math.floor(tot-m*60), cs=Math.round((tot-m*60-sec)*100);
+        const s2=v=>String(v).padStart(2,'0');
+        return m>0 ? m+'分'+s2(sec)+'秒'+s2(cs) : sec+'秒'+s2(cs);
+      }
+      if(ev.better==='place') return '';
+      const v=parseFloat(e.mark); if(isNaN(v)) return String(e.mark);
+      return ev.unit==='公尺' ? v.toFixed(2)+'公尺' : (Number.isInteger(v)?v:v.toFixed(1))+(ev.unit||'');
+    }
+    function certClsParts(c){
+      const m=String(c||'').match(/^(\d+)-(\d+)$/);
+      return m ? { g:(ZH[+m[1]]||m[1])+'年', n:String(+m[2]), full:(ZH[+m[1]]||m[1])+'年'+(+m[2])+'班' } : { g:'', n:'', full:clsLabel(c) };
+    }
+    const certMergeRows = computed(()=>{
+      const rows=[['年級','班','班級','姓名','人數','組別','項目','名次','成績','破紀錄','核對提醒']];
+      if(certFilter.value!=='allrun') st.value.events.filter(isPub).filter(e=>certFilter.value==='all' || (certFilter.value==='relay')===(e.cat==='relay')).sort((a,b)=>a.order-b.order).forEach(ev=>{
+        const grp=(ZH[ev.grade]||ev.grade)+'年級'+(ev.gender==='男'?'男生組':ev.gender==='女'?'女生組':'');
+        ranked(ev).forEach(x=>{
+          if(!x.place || x.place>ev.awardTop) return;
+          const p=certClsParts(x.e.cls), notes=[];
+          let names=[];
+          if(isR4Ev(ev)){ names=r4RosterOf(ev, x.e.cls, true).main; if(!names.length) notes.push('導師尚未填 4×100 選手名單'); }
+          else if(x.e.name){ names=String(x.e.name).split(/[、,，]+/).map(v=>v.trim()).filter(Boolean); }
+          else if(ev.cat==='relay'){ notes.push('班級隊伍，請補上隊員姓名'); }
+          if(!names.length && ev.cat!=='relay') notes.push('缺姓名');
+          const mk=certMarkTxt(ev,x.e); if(!mk && ev.better!=='place') notes.push('缺成績');
+          if(x.tieBreak) notes.push('同成績，名次依現場判定');
+          rows.push([p.g, p.n, p.full, names.join('　'), names.length||'', grp, ev.base, '第'+ZH[x.place]+'名', mk, x.e.record?'破大會紀錄':'', notes.join('；')]);
+        });
+      });
+      if(certFilter.value==='all' || certFilter.value==='allrun') allrunClasses.value.forEach(c=>{ const s=st.value.allrun[c]; if(!s) return; const p=certClsParts(c);
+        s.groups.forEach((g,gi)=>g.forEach((n,ni)=>{ if(n) rows.push([p.g, p.n, p.full, n, 1, '第'+(gi+1)+'組', '全員賽跑', '第'+ZH[ni+1]+'名', '', '', '']); })); });
+      return rows;
+    });
+    async function downloadCertXlsx(){
+      if(!window.XLSX){ toast('Excel 元件沒載入，請改用「複製表格」',true); return; }
+      const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, sheetFrom(certMergeRows.value,[6,5,10,34,6,14,14,9,12,10,26]), '套印用');
+      XLSX.utils.book_append_sheet(wb, sheetFrom(certRows.value), '核對清單');
+      XLSX.utils.book_append_sheet(wb, sheetFrom([['Word 合併列印說明'],['1. 「套印用」一列＝一張獎狀，直接在 Word「郵件→選取收件者→使用現有清單」選這個工作表。'],['2. 獎狀可這樣放欄位：«年級» «班» 班　«姓名»　同學／榮獲……«組別» «項目» «名次»　成績：«成績»'],['3. 接力隊員已合併在「姓名」一格（以全形空白隔開）；「人數」可用來判斷版面。'],['4. 「核對提醒」有字的列請先補資料再印；「核對清單」是原本一人一列的格式，方便逐筆核對。']],[90]), '說明');
+      await saveBlob('獎狀套印名單_'+st.value.settings.date+'.xlsx', new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]));
+    }
     const prizeRows = computed(()=>{
       const rows=[['獎項','組數','取前','獎勵內容','預估份數','已確定']];
       const grp=(f)=>st.value.events.filter(f);
@@ -6883,7 +6930,7 @@ createApp({
       gFilter, gKind, guestList, ng, arrive, addGuest, personText, personMark, shortTitle, batchesOf, presenterOf, toggleAbsent, readyBatchObj, batchTime, winnersOf, winnerGroups, awardIssues, teacherCalls, sync, toggleCloud, canEmbed, embedUrl,
       batchInfo, readyBatch, doneBatch,
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
-      exTab, certFilter, certRows, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
+      exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
