@@ -2796,6 +2796,35 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         </div>
       </div>
 
+      <div v-if="exTab==='br'" class="card">
+        <div class="flex justify-between flex-wrap gap-2 items-center mb-2">
+          <h2 class="h-sec">🏁 大隊接力名單填報進度</h2>
+          <button class="btn btn-primary" @click="copy(brRemindText)" :disabled="!brMissing.length">複製提醒訊息（貼到 LINE）</button>
+        </div>
+        <div class="bar mb-2"><i :style="{width:(brClasses.length ? brClasses.filter(isBrDone).length/brClasses.length*100 : 0)+'%'}"></i></div>
+        <div class="small muted mb-3">已交 {{ brClasses.filter(isBrDone).length }} 班／共 {{ brClasses.length }} 班（四～六年級）</div>
+        <div class="flex flex-wrap gap-2">
+          <button v-for="c in brClasses" :key="c" :class="['chip', isBrDone(c)?'st-published':'tag-todo']" style="cursor:pointer" @click="brEdit(c)" :title="isBrDone(c) ? '點一下查看或修改名單' : '還沒送出，點一下代填'">{{ isBrDone(c) ? '✓' : '○' }} {{ clsLabel(c) }}<template v-if="isBrDone(c)">（{{ brNamesOf(c).length }}人）</template></button>
+        </div>
+        <p class="small muted mt-2">點任一班級可開啟該班的大隊接力名單，查看、修改或代填（總控、管理員可改別班）。</p>
+      </div>
+      <div v-if="exTab==='br' && brClasses.some(isBrDone)" class="card mt-4">
+        <div class="flex justify-between flex-wrap gap-2 items-center mb-3">
+          <h2 class="h-sec">各班送出的大隊接力名單（{{ brClasses.filter(isBrDone).length }} 班）</h2>
+          <button class="btn btn-sm btn-primary" @click="exTab='cert'; certFilter='relay'">🖨 看團體接力獎狀名單</button>
+        </div>
+        <details v-for="c in brClasses.filter(isBrDone)" :key="c" class="card-flat mb-2" :open="brClasses.filter(isBrDone).length<=6">
+          <summary class="flex items-center gap-2 flex-wrap cursor-pointer" style="min-height:40px">
+            <b style="font-size:17px">{{ clsLabel(c) }}</b>
+            <span class="chip st-none" style="font-size:13px">{{ brNamesOf(c).length }} 人</span>
+            <span class="small muted">{{ st.relay4[c].Bat }} 送出<template v-if="st.relay4[c].Bby">・{{ st.relay4[c].Bby }}</template></span>
+            <button class="btn btn-sm" @click.prevent="brEdit(c)">修改</button>
+          </summary>
+          <div class="mt-2" style="line-height:1.9">
+            <div v-for="(l,li) in Array.from({length:Math.ceil(brNamesOf(c).length/3)},(_,i)=>brNamesOf(c).slice(i*3,i*3+3))" :key="li" style="font-size:17px;font-weight:700;letter-spacing:2px">{{ l.join('　') }}</div>
+          </div>
+        </details>
+      </div>
       <div v-if="exTab==='allrun'" class="card">
         <div class="flex justify-between flex-wrap gap-2 items-center mb-2">
           <h2 class="h-sec">全員賽跑名單填報進度</h2>
@@ -4168,7 +4197,7 @@ const WHATS_NEW = [
   { id:'n20261125d', roles:['mc','control','record'], page:'sheets', title:'節目單（司儀版）可以列印', text:'在「成績單列印」選「節目單」，每一項都附司儀稿，A4 黑白或彩色。' },
   { id:'n20261124a', roles:['award','ceremony','record'], page:'sheets', title:'成績單可以直接列印', text:'「成績單列印」依頒獎梯次排好得獎名單，有「領獎」打勾欄，A4 黑白或彩色。' },
 ];
-const EX_TABS = [ {id:'cert',name:'獎狀名單'}, {id:'prize',name:'獎品統計'}, {id:'total',name:'成績總表'}, {id:'bboard',name:'📋 公布欄（橫式）'},{id:'post',name:'公告與 PO 文'}, {id:'allrun',name:'全員賽跑進度'}, {id:'r4',name:'4×100名單'} ];
+const EX_TABS = [ {id:'cert',name:'獎狀名單'}, {id:'prize',name:'獎品統計'}, {id:'total',name:'成績總表'}, {id:'bboard',name:'📋 公布欄（橫式）'},{id:'post',name:'公告與 PO 文'}, {id:'allrun',name:'全員賽跑進度'}, {id:'br',name:'大隊接力名單'}, {id:'r4',name:'4×100名單'} ];
 
 /* ---------- 工具函式 ---------- */
 function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -5924,6 +5953,10 @@ createApp({
       log('大隊接力名單送出：'+clsLabel(tCls.value)+'（'+B.length+' 人）');
       toast('已送出大隊接力名單（'+B.length+' 人），得獎時會自動帶入獎狀名單');
     }
+    const brClasses = computed(()=>allrunClasses.value.filter(isBrCls));
+    const brMissing = computed(()=>brClasses.value.filter(c=>!isBrDone(c)));
+    const brRemindText = computed(()=>'各位四～六年級導師您好：\n尚未填報大隊接力隊員名單的班級如下，再麻煩至運動會系統「導師查詢 → 大隊接力名單」填寫（一行一個名字，可從 Excel 整欄貼上），名單會用在獎狀套印，謝謝您！\n'+brMissing.value.map(clsLabel).join('、')+'\n——體育組／紀錄組 敬上');
+    function brEdit(c){ tCls.value=c; go('teacher'); nextTick(()=>{ tOpen.value='br'; loadBrDraft(); nextTick(()=>{ const el=document.getElementById('brText'); if(el) el.scrollIntoView({ behavior:'smooth', block:'center' }); }); }); }
     const arDraft = reactive({ count:5, groups:[] });
     const arTried = ref(false);
     function blankGroups(n){ return Array.from({length:n},()=>['','','']); }
@@ -7025,7 +7058,7 @@ createApp({
       gFilter, gKind, guestList, ng, arrive, addGuest, personText, personMark, shortTitle, batchesOf, presenterOf, toggleAbsent, readyBatchObj, batchTime, winnersOf, winnerGroups, awardIssues, teacherCalls, sync, toggleCloud, canEmbed, embedUrl,
       batchInfo, readyBatch, doneBatch,
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
-      exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
+      exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, brClasses, brMissing, brRemindText, brEdit, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
       imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
