@@ -3871,7 +3871,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261203103000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261203104500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3880,7 +3880,7 @@ const EVENT_DEFS = [
   { key:'soft',   base:'壘球擲遠',     cat:'field', grades:[5,6],   unit:'公尺', better:'high', stage:'pre', range:[10,55] },
   { key:'tball',  base:'樂樂棒球擲遠', cat:'field', grades:[3,4],   unit:'公尺', better:'high', stage:'pre', range:[6,38], todo:'獎勵表未列此項' },
   { key:'m60',    base:'60公尺',       cat:'track', grades:[3,4,5,6], unit:'秒',   better:'low',  stage:'pre', range:[8.2,13.5] },
-  { key:'m100',   base:'100公尺',      cat:'track', grades:[4,5,6], unit:'秒',   better:'low',  stage:'pre', range:[13,21] },
+  { key:'m100',   base:'100公尺',      cat:'track', grades:[4,5,6], unit:'秒',   better:'low',  stage:'day', range:[13,21] },
   { key:'m200',   base:'200公尺',      cat:'track', grades:[5,6],   unit:'秒',   better:'low',  stage:'pre', range:[28,46] },
   { key:'r4',     base:'4×100公尺接力', cat:'relay', grades:[4,5,6], unit:'秒',   better:'low',  stage:'day', range:[55,115], team:true, genders:['男','女'], todo:'組數待確認' },
   { key:'relay',  base:'大隊接力',     cat:'relay', grades:[4,5,6], unit:'秒',   better:'low',  stage:'day', range:[200,520], team:true, genders:['混'], todo:'組數待確認' },
@@ -4095,6 +4095,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
+  { id:'n20261203c', roles:['control','record','sport','mc','checkin','award'], page:'home', title:'賽程更新：四、五、六年級男女 100 公尺改列「運動會當天」', text:'四～六年級男女 100 公尺決賽在 12/5 當天「60、100公尺決賽」時段比（和三年級 60 公尺同一段），不再列在會前賽。檢錄、成績登錄的項目選單分成「運動會當天比賽」「會前賽」兩組，每組都是還沒比完的排前面。' },
   { id:'n20261203b', roles:['sport','record','control'], page:'score', title:'⌨️ 成績格按 Enter／Tab 直接跳下一位；表格可直接勾「🏆 破紀錄」', text:'用電腦登錄成績時，在成績格打完按 Enter 或 Tab，游標直接跳到下一位的成績格（Shift＋Tab 回上一位），不會再停在「改姓名」等按鈕上。成績表最右邊多一欄「破大會紀錄」（個人賽、4×100、大隊接力都有），有成績的選手或班級直接勾就好，不用再到成績查詢頁標記；公布後看板、跑馬燈、成績單會醒目顯示。' },
   { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，「當天團體賽」「會前賽個人項目」兩組裡，還沒比完的都排在前面（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
   { id:'n20261202c', roles:['control','record','sport','mc','award'], page:'home', title:'賽程更新：三年級 60 公尺改到運動會當天；新增「🏆 總冠軍」', text:'會前賽只剩四、五、六年級男女 60 公尺；三年級男女 60 公尺改到 12/5 當天「60、100公尺決賽」時段比；當天 4×100 接力剩五、六年級男女。分兩種獎：①總錦標——五、六年級各自排名（照舊）；②總冠軍——五、六年級合在一起比，全部項目積分最高的一班，只有一名。看板、總錦標成績單、閉幕頒獎梯次、公告都會出現。預演安全還原只清當天還沒公布的測試成績，已公布的成績一律保留最新版本。' },
@@ -4799,7 +4800,7 @@ createApp({
     /* 檢錄、成績登錄的項目下拉：維持「當天／會前賽」分組，組內還沒比完的排前面（比賽中→檢錄中→未開始→已比完） */
     const pickEvGroups = computed(()=>{ const rank={ running:0, checkin:1, none:2 }; const rk=e=>(e.status in rank)?rank[e.status]:3;
       const sortTodo=list=>list.map((e,i)=>({ e, i })).sort((a,b)=>(rk(a.e)-rk(b.e)) || (a.i-b.i)).map(x=>x.e);
-      return [ { label:'當天團體賽', list:sortTodo(dayEvents.value) }, { label:'會前賽個人項目', list:sortTodo(preEvents.value) } ].filter(g=>g.list.length); });
+      return [ { label:'運動會當天比賽', list:sortTodo(dayEvents.value) }, { label:'會前賽', list:sortTodo(preEvents.value) } ].filter(g=>g.list.length); });
     const reviewEvents = computed(()=>st.value.events.filter(e=>e.status==='review'));
     const publishedEvents = computed(()=>st.value.events.filter(isPub).sort((a,b)=>(b.ts||0)-(a.ts||0)));
     const latestPublished = computed(()=>publishedEvents.value.slice(0,8));
@@ -6571,14 +6572,15 @@ createApp({
     window.addEventListener('online', ()=>{ fb.online=true; }); window.addEventListener('offline', ()=>{ fb.online=false; });
     function checkReady(){ if(!fb.ready && fb.seen.events && fb.seen.meta && fb.seen.timeline) fb.ready=true; }
     /* 115.12.02 賽程調整（只做一次，由有「設定」權限的人開網頁時自動套用）：
-       三年級男、女 60 公尺改到運動會當天比，排進「60、100公尺決賽」流程；四～六年級 60 公尺仍是會前賽 */
+       三年級男、女 60 公尺改到運動會當天比，排進「60、100公尺決賽」流程；四～六年級 60 公尺仍是會前賽
+       115.12.03 再調整：四、五、六年級男女 100 公尺也是運動會當天比（同一個流程時段） */
     watch(()=>(!FORMAL || fb.ready) && can('config'), ok=>{ if(!ok) return;
-      const evs=st.value.events.filter(e=>e.grade===3 && e.base==='60公尺'); if(!evs.length) return;
-      let changed=false;
-      evs.forEach(e=>{ if(e.stage!=='day'){ e.stage='day'; changed=true; } });
+      const evs=st.value.events.filter(e=>(e.grade===3 && e.base==='60公尺') || e.base==='100公尺'); if(!evs.length) return;
+      let changed=false; const moved=[];
+      evs.forEach(e=>{ if(e.stage!=='day'){ e.stage='day'; changed=true; if(!moved.includes(e.base)) moved.push(e.base); } });
       const t=st.value.timeline.find(x=>(x.eventIds||[]).some(id=>evs.some(e=>e.id===id)));
       if(t) evs.forEach(e=>{ if(!t.eventIds.includes(e.id)){ t.eventIds.push(e.id); changed=true; } });
-      if(changed) log('賽程調整：三年級 60 公尺改為運動會當天比賽'+(t?'（'+t.time+' '+t.title+'）':''));
+      if(changed) log('賽程調整：'+(moved.length?moved.map(b=>b==='100公尺'?'四～六年級 100 公尺':'三年級 60 公尺').join('、'):'三年級 60 公尺、四～六年級 100 公尺')+' 改為運動會當天比賽'+(t?'（'+t.time+' '+t.title+'）':''));
     }, { immediate:true });
     /* opt.keep：離開查詢範圍（例如超過最近 200 則）時保留在畫面上；opt.onLeave：離開時要做的事 */
     function listenArr(name,q,opt){ opt=opt||{};
