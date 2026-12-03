@@ -2069,9 +2069,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
           <div v-for="e in ckEntries" :key="e.id" class="card-flat flex flex-wrap items-center justify-between gap-2" :style="laneStyle(e)">
             <div style="min-width:150px;flex:1 1 150px">
-              <div v-if="e.lane || e.color || preMarkOf(ckEv, e)" class="mb-1 flex flex-wrap items-center gap-1">
+              <div v-if="e.lane || e.color || preMarkOf(ckEv, e) || (canFixCls(ckEv) && (isR4Ev(ckEv) || ckEv.cat==='track'))" class="mb-1 flex flex-wrap items-center gap-1">
                 <span v-if="e.lane || e.color" :style="laneBadgeStyle(e)">{{ laneText(e) }}</span>
                 <span v-if="preMarkOf(ckEv, e)" class="chip num" style="font-size:16px;font-weight:800;padding:3px 12px;background:#DBEAFE;color:#1E3A8A;border:1.5px solid #93C5FD">⏱️ 預賽 {{ preMarkOf(ckEv, e) }}</span>
+                <button v-if="canFixCls(ckEv) && (preMarkOf(ckEv, e) || isR4Ev(ckEv) || ckEv.cat==='track')" type="button" class="btn btn-sm" style="min-height:28px;padding:1px 8px;font-size:13px" @click="fixPreMark(ckEv, e)" :aria-label="'修改 '+clsLabel(e.cls)+(e.name?' '+e.name:'')+' 的預賽秒數'">✏️ 改預賽</button>
               </div>
               <div class="font-bold" :style="{ fontSize: ckEv.team ? '20px' : '18px', color: ckEv.team ? '' : 'var(--muted)' }">{{ clsLabel(e.cls) }}</div>
               <div v-if="!ckEv.team" class="font-bold" style="font-size:28px;line-height:1.2;color:var(--ink);letter-spacing:2px;white-space:nowrap">{{ e.name }}</div>
@@ -2135,10 +2136,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
                 <td data-label="即時名次"><span :class="['place','p'+x.place]">{{ x.place || '—' }}</span></td>
                 <td data-label="班級">
                   <div><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></div>
-                  <div v-if="isR4Ev(scEv) && (preMarkOf(scEv,x.e) || canFixCls(scEv))" class="small muted mt-1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <div v-if="preMarkOf(scEv,x.e) || (canFixCls(scEv) && (isR4Ev(scEv) || scEv.cat==='track'))" class="small muted mt-1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                     <span v-if="preMarkOf(scEv,x.e)" class="num" style="font-weight:700;color:var(--brand)">⏱️ 預賽 {{ preMarkOf(scEv,x.e) }}</span>
                     <span v-else>尚未填預賽</span>
-                    <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:28px;padding:1px 8px;font-size:13px" @click="fixPreMark(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的預賽秒數'">⏱️ 改預賽</button>
+                    <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:28px;padding:1px 8px;font-size:13px" @click="fixPreMark(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+(x.e.name?' '+x.e.name:'')+' 的預賽秒數'">⏱️ 改預賽</button>
                   </div>
                 </td>
                 <td data-label="姓名" v-if="!scEv.team">{{ x.e.name }} <button v-if="canFixName(scEv)" class="btn btn-sm" style="min-height:32px;padding:2px 8px" @click="fixName(scEv,x.e)" :aria-label="'修改 '+x.e.name+' 的姓名'">✏️ 改姓名</button></td>
@@ -3872,7 +3873,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261203113000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261203122000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5240,16 +5241,16 @@ createApp({
           e.cls = nw;
           log('更正班級：'+ev.name+' '+oldLbl+' → '+clsLabel(nw));
           toast('已改成「'+clsLabel(nw)+'」，檢錄與導師查詢已同步更新'); } }; }
-    /* 預賽秒數更正（僅系統管理員，4×100 接力用）：支援點號快打 1.12.95、1:12.95、純秒數 72.95，或清空留白代表尚未確定 */
-    function fixPreMark(ev, e){ if(!canFixCls(ev)) return; const old=preMarkOf(ev, e)||'';
-      modal.value={ title:'修改預賽秒數（'+clsLabel(e.cls)+'）', text:'輸入「'+ev.name+' '+clsLabel(e.cls)+'」的新預賽成績：\n• 可打 1.12.95、1:12.95 或純秒數 72.95\n• 若秒數尚未確定，請把下方框框【清空留白】（或打 -）再按儲存，就會暫時不顯示預賽秒數。', input:old, allowEmpty:true, placeholder:'例：1.12.95（或留白代表尚無預賽秒數）', okText:'儲存預賽秒數',
+    /* 預賽秒數更正（僅系統管理員，60/100 公尺與 4×100 接力皆可用）：支援純秒數 16.60、點號快打 1.12.95、1:12.95，或清空留白代表尚未確定 */
+    function fixPreMark(ev, e){ if(!canFixCls(ev)) return; const old=preMarkOf(ev, e)||'', who=clsLabel(e.cls)+(e.name?' '+e.name:'');
+      modal.value={ title:'修改預賽秒數（'+who+'）', text:'輸入「'+ev.name+' '+who+'」的新預賽成績：\n• 短跑請打秒數如 16.60；接力可打 1.12.95、1:12.95 或純秒數 72.95\n• 若秒數尚未確定，請把下方框框【清空留白】（或打 -）再按儲存，就會暫時不顯示預賽秒數。', input:old, allowEmpty:true, placeholder:'例：16.60 或 1.12.95（留白代表尚無預賽）', okText:'儲存預賽秒數',
         onOk:(v)=>{ const raw=String(v||'').trim();
-          if(!raw || /^[-－—無待定清除0]+$/.test(raw)){ e.preMark='-'; log('清除預賽秒數（待確認）：'+ev.name+' '+clsLabel(e.cls)); toast('已清除預賽秒數，之後確定再補填即可'); return; }
-          const sec=parseTimeSec(raw); if(isNaN(sec) || sec<=0){ toast('看不懂時間「'+raw+'」，請輸入如 1.12.95、1:12.95，或留白代表尚無預賽', true); return; }
+          if(!raw || /^[-－—無待定清除0]+$/.test(raw)){ e.preMark='-'; log('清除預賽秒數（待確認）：'+ev.name+' '+who); toast('已清除預賽秒數，之後確定再補填即可'); return; }
+          const sec=parseTimeSec(raw); if(isNaN(sec) || sec<=0){ toast('看不懂時間「'+raw+'」，請輸入如 16.60、1.12.95、1:12.95，或留白代表尚無預賽', true); return; }
           const fmt = sec>=60 ? formatMinSec(sec) : sec.toFixed(2);
           e.preMark = fmt;
-          log('更正預賽秒數：'+ev.name+' '+clsLabel(e.cls)+' '+(old||'無')+' → '+fmt);
-          toast('已更新預賽秒數為「'+fmt+'」，檢錄頁與導師查詢已同步'); } }; }
+          log('更正預賽秒數：'+ev.name+' '+who+' '+(old||'無')+' → '+fmt);
+          toast('已更新預賽秒數為「'+fmt+'」，檢錄頁與成績登錄已同步'); } }; }
     function askReopen(ev){ if(!need('publish')) return; modal.value={ title:'申請修改「'+ev.name+'」', text:'已公布的成績要修改，請寫明原因，系統會留下紀錄。', input:'', placeholder:'例：第2名與第3名秒數登錄顛倒', okText:'退回重新登錄', onOk:(reason)=>{ ev.status='review'; log('申請修改已公布成績：'+ev.name+'（原因：'+reason+'）'); bc('flow','大會報告：'+ev.name+' 成績重新核對中，正確成績稍後公布。'); toast('已改為待審核，請重新登錄或確認'); scEvId.value=ev.id; } }; }
 
     /* ----- 司儀 ----- */
