@@ -2117,6 +2117,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <h2 class="h-sec">{{ scEv.name }}</h2>
+            <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 大會紀錄：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span>　比這個{{ scEv.better==='high' ? '遠' : '快' }}的最佳成績會自動勾「破紀錄」</div>
             <div class="small muted">{{ scEv.cat==='relay' ? '輸入時間（手機用純數字鍵盤打「1.10.36」「5.32.45」或「1:10.36」「70.36」都會自動換算）；踩線請直接勾「違規」（自動 +5 秒，可改秒數）並填備註；未出賽／未完賽才勾「棄權」' : scEv.better==='place' ? '直接輸入名次（1、2、3…）' : scEv.better==='low' ? '輸入秒數，例如 9.84（越少越好）' : scEv.cat==='field' ? '可填第一次／第二次／第三次（數字、X 犯規、O 免跳），系統自動帶出最佳成績（越遠越好）' : scEv.unit==='公尺' ? '輸入公尺，例如 3.45（越遠越好）' : '輸入'+scEv.unit+'數，例如 120（越多越好）' }}・取前 {{ scEv.awardTop }} 名</div>
           </div>
           <span :class="['chip','st-'+scEv.status]">{{ STATUS[scEv.status] }}</span>
@@ -2158,7 +2159,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
                 <td v-if="scEv.cat==='relay'" data-label="備註" style="min-width:150px">
                   <input class="inp" style="font-size:16px;min-width:140px;padding:6px 10px" placeholder="例：第2棒踩線" maxlength="40" v-model.trim="x.e.note" :disabled="isLocked(scEv) || !can('score')">
                 </td>
-                <td :data-label="scEv.cat==='relay' ? '棄權' : '棄權/犯規'"><label class="flex items-center gap-2" style="min-height:44px"><input type="checkbox" :id="'dq_'+x.e.id" v-model="x.e.dq" :disabled="isLocked(scEv) || !can('score')" style="width:22px;height:22px"> 是</label></td>
+                <td :data-label="scEv.cat==='relay' ? '棄權' : '棄權/犯規'"><label class="flex items-center gap-2" style="min-height:44px"><input type="checkbox" :id="'dq_'+x.e.id" v-model="x.e.dq" @change="autoRec(scEv,x.e)" :disabled="isLocked(scEv) || !can('score')" style="width:22px;height:22px"> 是</label></td>
                 <td v-if="canRecHere(scEv)" data-label="破大會紀錄"><label class="flex items-center gap-2" style="min-height:44px;cursor:pointer;white-space:nowrap"><input type="checkbox" :checked="!!x.e.record" @change="setRecQuick(scEv,x.e,$event.target.checked)" :disabled="x.e.dq || (!String(x.e.mark||'').trim() && !x.e.place)" style="width:22px;height:22px"> <span :style="x.e.record?'color:#B45309;font-weight:800':''">🏆 破紀錄</span></label></td>
               </tr>
             </tbody>
@@ -3871,7 +3872,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261203110000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261203113000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -3893,6 +3894,25 @@ const PLAN_QUESTIONS = [
   '會前賽開始日：計畫寫 10/18（星期日），工作表寫 10/13',
   '當天時程表：計畫書沒有，系統內是草案，請體育組修改',
 ];
+/* 歷屆大會紀錄（依「楠梓國小校慶運動會紀錄」表）：v 是秒數或公尺，by 是紀錄保持人，y 是學年度。
+   成績登錄時比這個更快（徑賽、接力）或更遠（田賽）就自動勾「破大會紀錄」；一樣快不算破。沒有列的項目（例：四年級 100 公尺）不自動判斷，可手動勾。 */
+const MEET_RECORDS = {
+  'm60-4-M':{ v:9.60, by:'401許祐誠', y:112 }, 'm60-4-F':{ v:10.17, by:'401許可昕', y:112 },
+  'm60-5-M':{ v:9.10, by:'511林恩宇', y:112 }, 'm60-5-F':{ v:9.51, by:'511陳嫚青', y:112 },
+  'm60-6-M':{ v:8.45, by:'606劉竑均', y:109 }, 'm60-6-F':{ v:8.70, by:'601劉芷妘', y:112 },
+  'm100-5-M':{ v:13.61, by:'509葉宸', y:108 }, 'm100-5-F':{ v:15.14, by:'501黃芝穎', y:109 },
+  'm100-6-M':{ v:13.14, by:'609葉宸', y:109 }, 'm100-6-F':{ v:14.08, by:'601劉芷妘', y:112 },
+  'm200-5-M':{ v:30.19, by:'502黃川洲', y:105 }, 'm200-5-F':{ v:33.53, by:'511侯禕岑', y:106 },
+  'm200-6-M':{ v:28.17, by:'609葉宸', y:109 }, 'm200-6-F':{ v:29.68, by:'602周家萱', y:112 },
+  'r4-5-M':{ v:60.43, by:'506', y:112 }, 'r4-5-F':{ v:63.95, by:'503', y:108 },
+  'r4-6-M':{ v:56.97, by:'607', y:112 }, 'r4-6-F':{ v:61.47, by:'606', y:108 },
+  'soft-5-M':{ v:43.62, by:'510高御珩', y:100 }, 'soft-5-F':{ v:32.04, by:'504黃衣謹', y:103 },
+  'soft-6-M':{ v:54.05, by:'609林宸佑', y:107 }, 'soft-6-F':{ v:37.26, by:'606陳億恩', y:108 },
+  'jump-5-M':{ v:3.65, by:'502黃川洲', y:105 }, 'jump-5-F':{ v:3.29, by:'508陳佩翊', y:112 },
+  'jump-6-M':{ v:4.21, by:'607鄭詠諭', y:104 }, 'jump-6-F':{ v:3.51, by:'611胡庭霓', y:112 },
+  'relay-4-X':{ v:366.61, by:'401', y:109 }, 'relay-5-X':{ v:339.72, by:'503', y:108 },
+  'relay-6-X':{ v:320.14, by:'603', y:108, note:'112 學年跑 16 棒：604 4:23.32' },
+};
 const STATUS = { none:'○ 未開始', checkin:'◐ 檢錄中', running:'▶ 比賽中', review:'⧗ 待審核', published:'✔ 已公布', awarded:'★ 已頒獎' };
 const BC = { script:'講稿', notice:'通知', thanks:'感謝', urgent:'緊急更正', check:'檢錄', result:'成績宣布', guest:'來賓介紹', award:'頒獎', flow:'大會報告', insert:'插播' };
 /* ▶ 接手的老師：司儀插播範例。「○」是要填的地方，點範例後會自動選取第一個○，直接打字就會換掉（Tab 跳下一個）
@@ -4095,6 +4115,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
+  { id:'n20261203d', roles:['sport','record','control','mc'], page:'score', title:'🏆 自動判斷破大會紀錄', text:'系統已存入歷屆大會紀錄。成績登錄時，比紀錄更快（賽跑、接力）或更遠（跳遠、壘球）就自動勾「🏆 破紀錄」並跳出提示；一樣快不算，同一項有好幾人都破，只算成績最好的那一位；成績改回來會自動取消。成績表上方會顯示該項目的大會紀錄。四年級 100 公尺、三年級 60 公尺、樂樂棒球、四年級 4×100 沒有舊紀錄，需要時請手動勾。' },
   { id:'n20261203c', roles:['control','record','sport','mc','checkin','award'], page:'home', title:'賽程更新：四～六年級 100 公尺改列「當天」、四年級 4×100 接力改列「會前賽」', text:'四～六年級男女 100 公尺決賽在 12/5 當天「60、100公尺決賽」時段比（和三年級 60 公尺同一段），不再列在會前賽；四年級男女 4×100 接力已在會前賽比完，改列「會前賽」。檢錄、成績登錄的項目選單分成「運動會當天比賽」「會前賽」兩組，每組都是還沒比完的排前面。' },
   { id:'n20261203b', roles:['sport','record','control'], page:'score', title:'⌨️ 成績格按 Enter／Tab 直接跳下一位；表格可直接勾「🏆 破紀錄」', text:'用電腦登錄成績時，在成績格打完按 Enter 或 Tab，游標直接跳到下一位的成績格（Shift＋Tab 回上一位），不會再停在「改姓名」等按鈕上。成績表最右邊多一欄「破大會紀錄」（個人賽、4×100、大隊接力都有），有成績的選手或班級直接勾就好，不用再到成績查詢頁標記；公布後看板、跑馬燈、成績單會醒目顯示。' },
   { id:'n20261203a', roles:['checkin','sport','record','control','mc'], page:'checkin', title:'檢錄卡姓名放大、還沒比完的項目排在最前面', text:'個人賽檢錄卡上的選手姓名改成大字，一眼就看得到；「檢錄」和「成績登錄」的選擇比賽項目下拉，「當天團體賽」「會前賽個人項目」兩組裡，還沒比完的都排在前面（比賽中→檢錄中→未開始），已比完的放在後面，不用再往下捲找。60、100 公尺決賽名單也已匯入，卡片上會顯示道次顏色和預賽秒數。' },
@@ -4602,11 +4623,26 @@ createApp({
       return parseFloat(e.mark);
     }
     function normTimeInput(ev, e){
-      if(!ev || !e || !isTimeEv(ev)) return;
-      const s = String(e.mark==null?'':e.mark).trim(); if(!s) return;
+      if(!ev || !e) return;
+      if(!isTimeEv(ev)){ autoRec(ev, e); return; }
+      const s = String(e.mark==null?'':e.mark).trim(); if(!s){ autoRec(ev, e); return; }
       const sec = parseTimeSec(s); if(isNaN(sec)) return;
       e.mark = sec>=60 ? formatMinSec(sec) : sec.toFixed(2);
+      autoRec(ev, e);
     }
+    /* 自動判斷破大會紀錄：自動勾的會記 recAuto，成績改慢了會自動取消；手動勾的不會被自動取消 */
+    function recOf(ev){ return ev ? MEET_RECORDS[ev.id] || null : null; }
+    function recText(ev){ const r=recOf(ev); if(!r) return ''; const v=isTimeEv(ev) ? (r.v>=60 ? formatMinSec(r.v) : r.v.toFixed(2)+' 秒') : r.v.toFixed(2)+' 公尺'; return v+'（'+r.y+' 學年 '+r.by+'）'; }
+    /* 同一項只算成績最好的那一位（並列最好就都算），而且要比舊紀錄更快／更遠 */
+    function recVal(ev,e){ if(!e || e.dq || e.code) return NaN; const v=effVal(ev,e); return (isNaN(v) || v<=0) ? NaN : v; }
+    function beatsRec(ev,e){ const r=recOf(ev); if(!r) return false; const v=recVal(ev,e); if(isNaN(v)) return false;
+      const hi=ev.better==='high'; if(hi ? !(v>r.v+1e-9) : !(v<r.v-1e-9)) return false;
+      const vals=(ev.entries||[]).map(x=>recVal(ev,x)).filter(x=>!isNaN(x)); const best=hi ? Math.max(...vals) : Math.min(...vals);
+      return Math.abs(v-best)<1e-9; }
+    function autoRecEv(ev){ if(!ev || !recOf(ev)) return; (ev.entries||[]).forEach(e=>{ const b=beatsRec(ev,e);
+      if(b && !e.record){ e.record=true; e.recAuto=true; log('自動標記破大會紀錄：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); toast('🏆 破大會紀錄！'+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'（原紀錄 '+recText(ev)+'）'); }
+      else if(!b && e.record && e.recAuto){ delete e.record; delete e.recAuto; log('成績更動，取消自動破紀錄標記：'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); } }); }
+    function autoRec(ev,e){ autoRecEv(ev); }
     function normPreMark(e){
       if(!e) return;
       const s = String(e.preMark==null?'':e.preMark).trim(); if(!s) return;
@@ -5092,6 +5128,7 @@ createApp({
         e.mark = best;
         if(best) e.dq = false;
       }
+      autoRec(ev, e);
     }
     function tryBadgeStyle(v){
       const s = normTry(v);
@@ -5113,7 +5150,7 @@ createApp({
       if(ev.key==='Enter'){ ev.preventDefault(); ev.target.blur(); } }
     /* 成績登錄表直接勾「破大會紀錄」（個人賽、接力都可以）：裁判（尚未公布前）或紀錄組都可以勾 */
     function canRecHere(e){ return !!e && (can('publish') || (can('score') && !isLocked(e))); }
-    function setRecQuick(ev,e,on){ if(!canRecHere(ev)){ toast('這個動作由「'+whoCan('publish')+'」負責',true); return; } if(on) e.record=true; else delete e.record;
+    function setRecQuick(ev,e,on){ if(!canRecHere(ev)){ toast('這個動作由「'+whoCan('publish')+'」負責',true); return; } if(on) e.record=true; else delete e.record; delete e.recAuto;
       log((on?'標記破大會紀錄：':'取消破大會紀錄：')+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)); toast(on?'已標記破大會紀錄 🏆（公布後看板、跑馬燈會醒目顯示）':'已取消破紀錄標記'); }
     function setPresent(e,v){ if(!need('checkin')) return; e.present = e.present===v ? null : v; }
     /* 115 學年度四～六年級 4×100 公尺接力決賽官方預賽成績（依決賽檢錄單，手動修改 e.preMark 時優先以手動為準） */
@@ -5173,7 +5210,7 @@ createApp({
     const isReferee = computed(()=>FORMAL ? !!fb.user && (fb.myRoles||[]).includes('sport') && !previewing.value || (previewing.value && role.value==='sport') : role.value==='sport');
     function submitReview(ev){ if(!need('score')) return;
       if(scIssues.value.some(m=>m.block)){ scShake.value=true; setTimeout(()=>scShake.value=false,400); toast('還有資料沒填完，請看紅字提示',true); return; }
-      ev.status='review'; ev.returnNote=''; ev.refConfirm={ by:refName(), email:FORMAL?fb.email:'', at:hhmm(), ts:Date.now(), sig:refSig(ev) }; log('裁判確認並送出：'+ev.name); toast('已確認並送出，等待紀錄組公布');
+      autoRecEv(ev); ev.status='review'; ev.returnNote=''; ev.refConfirm={ by:refName(), email:FORMAL?fb.email:'', at:hhmm(), ts:Date.now(), sig:refSig(ev) }; log('裁判確認並送出：'+ev.name); toast('已確認並送出，等待紀錄組公布');
     }
 
     /* ----- 審核公布 ----- */
@@ -6005,7 +6042,7 @@ createApp({
       return (gc.length ? (medal?'🏆 ':'')+'總冠軍（'+grandLabel.value+'合併）：'+gc.map(r=>clsLabel(r.cls)+'（'+r.pts+'分）').join('、')+'\n' : '')
         + sc.grades.map(g=>ZH[g]+'年級：'+(standings.value[g]||[]).slice(0,sc.champTop).map((r,i)=>(medal?['🥇','🥈','🥉'][i]||'':'第'+ZH[i+1]+'名 ')+clsLabel(r.cls)+'（'+r.pts+'分）').join(medal?' ':'、')).join('\n'); }
     const recordList = computed(()=>{ const out=[]; st.value.events.filter(isPub).forEach(ev=>(ev.entries||[]).forEach(e=>{ if(e.record) out.push({ ev, e }); })); return out.sort((a,b)=>(b.ev.ts||0)-(a.ev.ts||0)); });
-    function toggleRec(ev,e){ if(!need('publish')) return; const on=!e.record; ask((on?'確定把':'確定取消')+'「'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'」'+(on?'標記為「破大會紀錄」嗎？看板、跑馬燈、成績單都會醒目顯示。':'的破大會紀錄標記嗎？'), ()=>{ if(on) e.record=true; else delete e.record; log((on?'標記破大會紀錄：':'取消破大會紀錄：')+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); toast(on?'已標記破大會紀錄 🏆':'已取消破紀錄標記'); }); }
+    function toggleRec(ev,e){ if(!need('publish')) return; const on=!e.record; ask((on?'確定把':'確定取消')+'「'+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')+' '+fmtMark(ev,e)+'」'+(on?'標記為「破大會紀錄」嗎？看板、跑馬燈、成績單都會醒目顯示。':'的破大會紀錄標記嗎？'), ()=>{ if(on) e.record=true; else delete e.record; delete e.recAuto; log((on?'標記破大會紀錄：':'取消破大會紀錄：')+ev.name+' '+clsLabel(e.cls)+' '+(e.name||'')); toast(on?'已標記破大會紀錄 🏆':'已取消破紀錄標記'); }); }
     function evLines(ev,medal){ return ev.name+'\n'+ranked(ev).filter(x=>x.place && x.place<=ev.awardTop).map(x=>(medal?(['🥇','🥈','🥉'][x.place-1]||'🏅'):'第'+ZH[x.place]+'名 ')+clsLabel(x.e.cls)+' '+pnAlways(x.e.name||'')+(fmtMark(ev,x.e)?'　'+fmtMark(ev,x.e).replace('″',' 秒').replace(' m',' 公尺'):'')+(x.e.record?'　🏆破大會紀錄':'')).join('\n'); }
     const postWeb = computed(()=>{ const s=st.value.settings; const head='【成績公告】楠梓國小'+s.title+'\n'; if(postScope.value==='champ') return head+'總錦標積分（統計至 '+hhmm()+'）如下：\n'+champLines(false)+'\n\n感謝全體師生、家長與社區的參與，恭喜以上班級！\n學務處體育組・教務處紀錄組 敬啟'; return head+postEvents().map(e=>evLines(e,false)).join('\n\n')+'\n\n恭喜以上得獎同學！完整成績請見學校網站。\n學務處體育組・教務處紀錄組 敬啟'; });
     const postSocial = computed(()=>{ const s=st.value.settings; const head='🏃‍♀️🏃 楠梓國小 '+s.title+'｜活力躍動 魅力楠梓\n\n'; const tail='\n\n為所有努力奔跑的孩子們喝采👏\n#楠梓國小 #校慶運動會 #活力躍動魅力楠梓'; if(postScope.value==='champ') return head+'🏆 總錦標積分排行\n'+champLines(true)+tail; return head+postEvents().map(e=>'🏅 '+evLines(e,true)).join('\n\n')+tail; });
@@ -6123,7 +6160,7 @@ createApp({
         if(!ev){ const d0=list[0], def=EVENT_DEFS.find(d=>d.key===d0.def)||customDef(d0.base); ev=makeEvent(def,d0.g,d0.gender,st.value.events.length); st.value.events.push(ev); attachToBatch(ev); } // 例如三年級 60 公尺：系統原本沒有就自動建立
         if(imMode.value==='replace') ev.entries=[];
         list.forEach(d=>{ let x=ev.entries.find(e=>e.cls===d.cls && (ev.team || e.name===d.name)); if(!x){ x={ id:uid(), cls:d.cls, name:d.name, mark:'', place:'', dq:false, present:null }; ev.entries.push(x); } x.name=d.name||x.name; if(d.mark!=='') x.mark=d.mark; if(d.place!=='') x.place=parseInt(d.place); if(d.lane) x.lane=d.lane; if(d.color) x.color=d.color; if(d.preMark) x.preMark=d.preMark; if(d.note) x.note=d.note; if(d.tries && d.tries.some(v=>v!=='')) x.tries=d.tries.slice(0,3); x.code=d.code||''; x.dq=!!d.code; if(d.code){ x.mark=''; x.place=''; } });
-        ev.entries = sortEntries(ev.entries);
+        ev.entries = sortEntries(ev.entries); autoRecEv(ev);
         const after=list[0].after||imAfter.value;
         if(after==='published'){ ev.status='published'; ev.ts=Date.now(); ev.publishedAt=(new Date().getMonth()+1)+'/'+pad(new Date().getDate())+' '+hhmm(); }
         else if(after==='review') ev.status='review';
@@ -6585,6 +6622,8 @@ createApp({
       st.value.timeline.forEach(x=>{ const ids=x.eventIds||[]; if(r4pre.some(e=>ids.includes(e.id))){ x.eventIds=ids.filter(id=>!r4pre.some(e=>e.id===id)); changed=true; } });
       if(changed) log('賽程調整：'+(moved.length?moved.map(b=>b==='100公尺'?'四～六年級 100 公尺改為當天':b==='r4pre'?'四年級 4×100 接力改為會前賽':'三年級 60 公尺改為當天').join('、'):'三年級 60 公尺、四～六年級 100 公尺改為當天')+(t?'（'+t.time+' '+t.title+'）':''));
     }, { immediate:true });
+    /* 開網頁時（有「設定」權限的人）把已有成績的項目跟歷屆大會紀錄比一次，補勾漏掉的破紀錄 */
+    watch(()=>(!FORMAL || fb.ready) && can('config'), ok=>{ if(ok) st.value.events.forEach(autoRecEv); }, { immediate:true });
     /* opt.keep：離開查詢範圍（例如超過最近 200 則）時保留在畫面上；opt.onLeave：離開時要做的事 */
     function listenArr(name,q,opt){ opt=opt||{};
       return q.onSnapshot({ includeMetadataChanges:true }, snap=>{
@@ -6823,7 +6862,7 @@ createApp({
     watch(myHomeroom, c=>{ if(c && !hrApplied){ hrApplied=true; if(c!==tCls.value){ tCls.value=c; toast('已依你的帳號切換到 '+clsLabel(c)); } } }); // 放在 fb 建立之後（避免初始化順序錯誤）
     onMounted(()=>{ readHash(); if(!hashGiven && isPublicView.value) page.value='board'; loadDraft(); loadR4Draft(); syncLiveDraft(); renderQR(); if(FORMAL) fbInit(); else initCloud(); });
 
-    return { bt, toggleRec, recEditMode, scNav, canRecHere, setRecQuick, recordList, st, role, page, helpOpen, newsOpen, tOpen, openHomeFlow, checkTimeOf, ownCls, tClsEdit, backToOwnCls, arHelper, arSheet, arSheetDone, arSheetMissing, printAr, printPage, rptData, printReport, downloadArXlsx, savePdf, pageXlsx, openT, tHelloName, myProg, myProgNext, tTodo, teacherNotices, acctMgr, isCtrlEmail, closeHelp, newsList, dismissNews, boardMode, clock, toasts, modal, ROLES, PAGES, HELP, ZH, STATUS, BC, QUICK_BC, EX_TABS, PLAN_QUESTIONS,
+    return { bt, toggleRec, recEditMode, recOf, recText, autoRec, MEET_RECORDS, scNav, canRecHere, setRecQuick, recordList, st, role, page, helpOpen, newsOpen, tOpen, openHomeFlow, checkTimeOf, ownCls, tClsEdit, backToOwnCls, arHelper, arSheet, arSheetDone, arSheetMissing, printAr, printPage, rptData, printReport, downloadArXlsx, savePdf, pageXlsx, openT, tHelloName, myProg, myProgNext, tTodo, teacherNotices, acctMgr, isCtrlEmail, closeHelp, newsList, dismissNews, boardMode, clock, toasts, modal, ROLES, PAGES, HELP, ZH, STATUS, BC, QUICK_BC, EX_TABS, PLAN_QUESTIONS,
       isR4Cls, isR4Done, r4FinalsOf, r4GroupLabel, r4ShortLabel, isR4Ev, r4RosterOf, r4LineText, r4Classes, r4Done, r4Missing, r4ExGrade, r4Open, r4ShownClasses, r4RemindText, r4ExportRows, r4Draft, r4Tried, r4Paste, r4PasteParsed, applyR4Paste, r4Next, submitR4, loadR4Draft,
       parseTimeSec, formatMinSec, isTimeEv, useTimeMode, penaltySec, effVal, normTimeInput, normPreMark, preMarkOf, announceLanes,
       SHORT, arOpen, homeroomDraft, homeroomRows, homeroomLogins, saveHomeroom, myHomeroom, onHrInput, cd, pad, insertOpen, openInsert, promptGroup, promptNext, scriptState, jumpScripts, ringLong, toggleRing, refOk, refChanged, confirmRef, needRef, doneTab, doneShown, restoreBc, scriptLib, scriptsOf, scriptGroups, nextScriptGroup, sf, editScript, saveScript, removeScript, moveScript, queueScript, sPaste, sParsed, importScripts, canBc, pushState, registerPush, testAllMyDevices, noNameGuests, setGuestName, gEdit, toggleGEdit, STATUS_FLOW, toneOf, toneRow, NOTICE_TPL, NOTICE_TO, mcNotify, ntText, ntTo, ntAlsoMc, noticeOpen, canReceive, myNotices, unreadNotices, isUnread, markRead, sendNoticeForm, withdrawNotice, notifySupported, notifyPerm, askNotify, testNotify, soundOn, voiceOn, toggleSound, toggleVoice, isIOS, isStandalone, UNIT_OPTS, CAT_NAME, evGroups, unitLabel, evForm, openEvForm, evFormPreview, saveEvForm, deleteEvGroup, evChecks, jumpCheck, jumpRow, showDoneTl, tlDoneN, tlPick, toggleTlEv, evWarnN, evInfoN, evCheckOpen, REPORT_TPL, PLACE_TPL, bcCat, useTpl, slotKey, nextSlot, previewing, isOpenR, canWithdrawR, canWithdrawB, withdrawReport, withdrawBc, printHere, shareHere, gate, canSee, homePage, fullResults, imSheetPlan, pn, maskName, maskOn, RES_GRADES, resGrade, resQ, resOpen, resHit, resultsShown, resRows, ICON, SDESC, VERB, RICON, SHARE_OPTS, ROLE_CATS, LOGO, logoOk, otherOpen, myWork, commonPages, otherGroups, otherCount, roleName, isPublicView, whoName, startCards, statusText, shareTarget, shareUrl, sharePage, moreEl, closeMore,
