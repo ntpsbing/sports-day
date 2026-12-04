@@ -2090,7 +2090,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="h-sec">{{ ckEv.name }}</h2>
-            <div class="small muted">到場 <b style="color:var(--ok)">{{ ckStat.here }}</b>・缺席 <b style="color:var(--bad)">{{ ckStat.away }}</b>・未點 {{ ckStat.unk }}（共 {{ ckEv.entries.length }} {{ ckEv.team ? '班' : '人' }}）<span v-if="ckEntries.some(x=>x.lane||x.color)">・已依道次排列並以衣服顏色標記</span></div>
+            <div class="small muted">到場 <b style="color:var(--ok)">{{ ckStat.here }}</b>・缺席 <b style="color:var(--bad)">{{ ckStat.away }}</b>・未點 {{ ckStat.unk }}（共 {{ ckEv.entries.length }} {{ ckEv.team ? '班' : '人' }}）<span v-if="ckEntries.some(x=>x.lane||x.color)">・已依道次排列{{ ckEv.team ? '並以衣服顏色標記' : '' }}</span></div>
           </div>
           <span :class="['chip','st-'+ckEv.status]">{{ STATUS[ckEv.status] }}</span>
         </div>
@@ -2101,10 +2101,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <button class="btn btn-ok" @click="finishCheckin(ckEv)" :disabled="isLocked(ckEv)">檢錄完成，交給裁判</button>
         </div>
         <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
-          <div v-for="e in ckEntries" :key="e.id" class="card-flat flex flex-wrap items-center justify-between gap-2" :style="laneStyle(e)">
+          <div v-for="e in ckEntries" :key="e.id" class="card-flat flex flex-wrap items-center justify-between gap-2" :style="laneStyle(e, ckEv)">
             <div style="min-width:150px;flex:1 1 150px">
               <div v-if="e.lane || e.color || preMarkOf(ckEv, e) || (canFixCls(ckEv) && (isR4Ev(ckEv) || ckEv.cat==='track'))" class="mb-1 flex flex-wrap items-center gap-1">
-                <span v-if="e.lane || e.color" :style="laneBadgeStyle(e)">{{ laneText(e) }}</span>
+                <span v-if="e.lane || e.color" :style="laneBadgeStyle(e, false, ckEv)">{{ laneText(e, false, ckEv) }}</span>
                 <span v-if="preMarkOf(ckEv, e)" class="chip num" style="font-size:16px;font-weight:800;padding:3px 12px;background:#DBEAFE;color:#1E3A8A;border:1.5px solid #93C5FD">⏱️ 預賽 {{ preMarkOf(ckEv, e) }}</span>
                 <button v-if="canFixCls(ckEv) && (preMarkOf(ckEv, e) || isR4Ev(ckEv) || ckEv.cat==='track')" type="button" class="btn btn-sm" style="min-height:28px;padding:1px 8px;font-size:13px" @click="fixPreMark(ckEv, e)" :aria-label="'修改 '+clsLabel(e.cls)+(e.name?' '+e.name:'')+' 的預賽秒數'">✏️ 改預賽</button>
               </div>
@@ -2169,7 +2169,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
               <tr v-for="x in scRows" :key="x.e.id" :class="{shake: scShake && needsMark(scEv,x.e)}">
                 <td data-label="即時名次"><span :class="['place','p'+x.place]">{{ x.place || '—' }}</span></td>
                 <td data-label="班級">
-                  <div><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true)" style="margin-right:6px">{{ laneText(x.e, true) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></div>
+                  <div><span v-if="x.e.lane || x.e.color" :style="laneBadgeStyle(x.e, true, scEv)" style="margin-right:6px">{{ laneText(x.e, true, scEv) }}</span>{{ clsLabel(x.e.cls) }} <button v-if="canFixCls(scEv)" type="button" class="btn btn-sm" style="min-height:32px;padding:2px 8px;margin-left:4px" @click="fixCls(scEv,x.e)" :aria-label="'修改 '+clsLabel(x.e.cls)+' 的班級'">✏️ 改班級</button></div>
                   <div v-if="preMarkOf(scEv,x.e) || (canFixCls(scEv) && (isR4Ev(scEv) || scEv.cat==='track'))" class="small muted mt-1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                     <span v-if="preMarkOf(scEv,x.e)" class="num" style="font-weight:700;color:var(--brand)">⏱️ 預賽 {{ preMarkOf(scEv,x.e) }}</span>
                     <span v-else>尚未填預賽</span>
@@ -2359,10 +2359,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
               <div class="mt-2">
                 <div class="tblwrap">
                   <table class="tbl small">
-                    <thead><tr><th>道次／顏色</th><th>班級</th><th v-if="!ev.team || isR4Ev(ev)">{{ ev.team ? '棒次選手' : '姓名' }}</th><th>預賽</th></tr></thead>
+                    <thead><tr><th>{{ ev.team ? '道次／顏色' : '道次' }}</th><th>班級</th><th v-if="!ev.team || isR4Ev(ev)">{{ ev.team ? '棒次選手' : '姓名' }}</th><th>預賽</th></tr></thead>
                     <tbody>
                       <tr v-for="x in sortEntries(ev.entries)" :key="x.id">
-                        <td style="white-space:nowrap"><span v-if="x.lane || x.color" :style="laneBadgeStyle(x, true)">{{ laneText(x, true) }}</span><span v-else class="muted">—</span></td>
+                        <td style="white-space:nowrap"><span v-if="x.lane || x.color" :style="laneBadgeStyle(x, true, ev)">{{ laneText(x, true, ev) }}</span><span v-else class="muted">—</span></td>
                         <td style="white-space:nowrap;font-weight:700">{{ clsLabel(x.cls) }}</td>
                         <td v-if="!ev.team || isR4Ev(ev)">
                           <template v-if="!ev.team"><b style="font-size:16px">{{ x.name || '—' }}</b></template>
@@ -5449,20 +5449,22 @@ createApp({
       });
     }
     const DEFAULT_LANE_COLORS = ['', '紅', '橙', '黃', '綠', '藍', '紫'];
-    function colorOf(e){
+    /* 個人賽（ev.team 為 false）不穿顏色衣服：只標道次、不標顏色 */
+    function colorOf(e, ev){
+      if(ev && !ev.team) return '';
       const c = normColor(e && e.color);
       if(c) return c;
       const l = parseLane(e && e.lane);
       return (l>=1 && l<DEFAULT_LANE_COLORS.length) ? DEFAULT_LANE_COLORS[l] : '';
     }
-    function laneStyle(e){
-      const c = LANE_COLORS[colorOf(e)];
+    function laneStyle(e, ev){
+      const c = LANE_COLORS[colorOf(e, ev)];
       if(c) return { borderLeft:'8px solid '+c.bd, background:c.soft };
       if(parseLane(e && e.lane)) return { borderLeft:'8px solid var(--brand)' };
       return {};
     }
-    function laneBadgeStyle(e, compact){
-      const cname = colorOf(e);
+    function laneBadgeStyle(e, compact, ev){
+      const cname = colorOf(e, ev);
       const c = LANE_COLORS[cname] || { bg:'#334155', fg:'#ffffff', bd:'#334155' };
       return {
         display:'inline-flex', alignItems:'center', gap:'4px',
@@ -5475,8 +5477,8 @@ createApp({
         verticalAlign:'middle'
       };
     }
-    function laneText(e, compact){
-      const l = parseLane(e && e.lane), c = colorOf(e);
+    function laneText(e, compact, ev){
+      const l = parseLane(e && e.lane), c = colorOf(e, ev);
       if(compact) return (l ? l+'道' : '') + (l && c ? ' ' : '') + (c || '');
       return (l ? '第 '+l+' 道' : '') + (l && c ? '・' : '') + (c ? c+'色' : '');
     }
@@ -5549,7 +5551,7 @@ createApp({
       const arr = sortEntries(e.entries||[]);
       if(!arr.some(x=>x.lane || x.color || preMarkOf(e,x))) return '';
       return arr.map(x=>{
-        const lp = laneText(x, true);
+        const lp = laneText(x, true, e);
         const pmVal = preMarkOf(e, x);
         const pm = pmVal ? '（預賽 '+pmVal+'）' : '';
         return (lp ? lp+' ' : '') + clsLabel(x.cls) + (e.team ? '' : ' '+x.name) + pm;
