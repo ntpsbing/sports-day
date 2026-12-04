@@ -4205,7 +4205,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204141500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204142000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5196,6 +5196,10 @@ createApp({
       const ia = dayScheduleMap.value.get(a.id), ib = dayScheduleMap.value.get(b.id);
       const ta = ia ? ia.time : '99:99', tb = ib ? ib.time : '99:99';
       if(ta!==tb) return ta.localeCompare(tb);
+      const ga = a.grade || 99, gb = b.grade || 99;
+      if(ga!==gb) return ga - gb;
+      const gOrd = g => g==='男' ? 0 : g==='女' ? 1 : 2;
+      if(a.base===b.base && gOrd(a.gender)!==gOrd(b.gender)) return gOrd(a.gender) - gOrd(b.gender);
       const sa = ia ? ia.sub : 999, sb = ib ? ib.sub : 999;
       if(sa!==sb) return sa - sb;
       return (a.order||0) - (b.order||0);
