@@ -585,7 +585,7 @@ html.ov-transparent body::before{ display:none; }
 .duty.me{ background:var(--brand-soft); }
 @media (max-width:520px){ .duty{ grid-template-columns:1fr; } }
 
-@media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } .medal-svg .shine{ display:none; } .ticker span{ padding-left:0; white-space:normal; } }
+@media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } .medal-svg .shine{ display:none; } /* 跑馬燈例外：平板開了「減少動態」也照常單行捲動，不要攤成一大片 */ .ticker span{ animation:tick var(--tkd,28s) linear infinite !important; } }
 
 /* ===== 全員賽跑公開（成績查詢頁） ===== */
 .ar-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:10px; align-items:start; }
@@ -1721,7 +1721,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <div class="sky">
         <div :class="['board', { 'board-cd': cd }]">
           <div class="b-tick">
-            <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+            <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s', '--tkd': Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
             <div v-if="flashLine && st.live.overlayFlash!==false" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
             <div v-if="reportLine" class="b-flash report" role="status">🚨 <b>現場通報・{{ reportLine.label }}</b>　{{ reportLine.text }}<span class="b-flash-at">{{ reportLine.at }}・{{ reportLine.state }}</span><span class="b-flash-note">（只有登入的工作人員看得到）</span></div>
           </div>
@@ -3864,7 +3864,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
 
     <section v-if="page==='watch'" class="fade-up">
       <div class="watch-tick mb-4">
-        <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+        <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s', '--tkd': Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
         <div v-if="flashLine && st.live.overlayFlash!==false" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
       </div>
       <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
@@ -3875,7 +3875,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div v-else-if="canEmbed && embedUrl">
             <div id="watchStage" :class="['video','watch-stage', { 'watch-big': watchBig }]">
               <iframe :src="embedUrl" title="運動會直播" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-              <div v-if="watchOv && watchBig && st.live.overlayTicker!==false" class="watch-top-tick ov-tick ticker"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+              <div v-if="watchOv && watchBig && st.live.overlayTicker!==false" class="watch-top-tick ov-tick ticker"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s', '--tkd': Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
               <button v-if="watchBig" type="button" class="watch-fs-exit" @click="toggleWatchBig(false)">✕ 縮小離開全螢幕</button>
               <div v-if="watchOv" class="video-ov">
                 <div class="lt" :key="'w'+ovSlide.key+ovIdx">
@@ -4003,7 +4003,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
 
     <!-- 直播疊字畫面（全螢幕：跑馬燈在最上方，字卡與插播在最下方） -->
     <section v-if="page==='overlay'" class="overlay" :style="ovBgStyle">
-      <div class="ov-top-tick ov-tick ticker" v-if="st.live.overlayTicker!==false"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+      <div class="ov-top-tick ov-tick ticker" v-if="st.live.overlayTicker!==false"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s', '--tkd': Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
       <button class="ov-exit" style="top:64px" @click="go('live')">離開疊字畫面</button>
       <div class="ov-stack">
         <div class="lt" :key="'o'+ovSlide.key+ovIdx"><div :class="['lt-tag', ovSlide.urgent ? 'urgent' : '']"><small>LIVE</small>{{ ovSlide.tag }}</div><div class="lt-body"><div class="lt-title">{{ ovSlide.title }}</div><div class="lt-line">{{ ovSlide.line }}</div></div></div>
