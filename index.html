@@ -2101,7 +2101,9 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <button class="btn btn-ok" @click="finishCheckin(ckEv)" :disabled="isLocked(ckEv)">檢錄完成，交給裁判</button>
         </div>
         <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
-          <div v-for="e in ckEntries" :key="e.id" class="card-flat flex flex-wrap items-center justify-between gap-2" :style="laneStyle(e, ckEv)">
+          <template v-for="(e, ei) in ckEntries" :key="e.id">
+          <div v-if="e.heat && (ei===0 || ckEntries[ei-1].heat!==e.heat)" class="h-sec" style="grid-column:1/-1;margin-top:6px;padding:6px 12px;border-radius:10px;background:var(--brand-soft);color:var(--brand)">🏁 第 {{ e.heat }} 組（{{ ckEntries.filter(x=>x.heat===e.heat).length }} 班）</div>
+          <div class="card-flat flex flex-wrap items-center justify-between gap-2" :style="laneStyle(e, ckEv)">
             <div style="min-width:150px;flex:1 1 150px">
               <div v-if="e.lane || e.color || preMarkOf(ckEv, e) || (canFixCls(ckEv) && (isR4Ev(ckEv) || ckEv.cat==='track'))" class="mb-1 flex flex-wrap items-center gap-1">
                 <span v-if="e.lane || e.color" :style="laneBadgeStyle(e, false, ckEv)">{{ laneText(e, false, ckEv) }}</span>
@@ -2122,6 +2124,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
               <button class="btn btn-sm" :class="e.present===false?'btn-bad':''" @click="setPresent(e,false)">{{ e.present===false ? '✗ 缺' : '缺' }}</button>
             </div>
           </div>
+          </template>
         </div>
       </div>
     </section>
@@ -3161,6 +3164,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <button class="btn btn-sm btn-primary" @click="downloadTemplate">下載 Excel 範本</button>
           </div>
           <p class="small muted mt-2" v-if="imType==='results'">寫法很寬鬆：年級可寫 5 或 五；班級可寫 503、5-3、五年三班；項目可寫 60m、60公尺、壘球。</p>
+          <p class="small muted mt-2" v-if="imType==='results'">可在最後加欄位「道次」「組次」「衣服顏色」（例：大隊接力每年級分兩組跑，就填組次 1／2、道次 1～6）。<b>只是要排道次時</b>：匯入方式選「只新增或更新」、匯入後選「只匯入名單」，才不會清掉已登錄的資料。</p>
         </fold-card>
         <div class="card">
           <h2 class="h-sec mb-2">第 2 步：貼上或選擇檔案</h2>
@@ -5439,11 +5443,20 @@ createApp({
       if(s==='靛' || s==='青') return '藍';
       return LANE_COLORS[s] ? s : s.slice(0,2);
     }
+    /* 場次（例：大隊接力每個年級分兩場跑，第 1 場、第 2 場各自 1～6 道；兩場仍合併依秒數排名） */
+    function parseHeat(v){
+      const s = String(v||'').replace(/\s/g,'').replace(/^第/,'').replace(/[場组組次]+$/,'');
+      if(!s) return 0;
+      const n = parseInt(s, 10) || zhToNum(s);
+      return (n>=1 && n<=9) ? n : 0;
+    }
     function sortEntries(list){
       const arr = (list||[]).slice();
-      const hasLane = arr.some(x=>parseLane(x.lane)>0);
+      const hasLane = arr.some(x=>parseLane(x.lane)>0 || parseHeat(x.heat)>0);
       if(!hasLane) return arr.sort((a,b)=>String(a.cls||'').localeCompare(String(b.cls||'')));
       return arr.sort((a,b)=>{
+        const ha = parseHeat(a.heat) || 99, hb = parseHeat(b.heat) || 99;
+        if(ha!==hb) return ha-hb;
         const la = parseLane(a.lane) || 999, lb = parseLane(b.lane) || 999;
         return la!==lb ? la-lb : String(a.cls||'').localeCompare(String(b.cls||''));
       });
@@ -5477,10 +5490,10 @@ createApp({
         verticalAlign:'middle'
       };
     }
-    function laneText(e, compact, ev){
-      const l = parseLane(e && e.lane), c = colorOf(e, ev);
-      if(compact) return (l ? l+'道' : '') + (l && c ? ' ' : '') + (c || '');
-      return (l ? '第 '+l+' 道' : '') + (l && c ? '・' : '') + (c ? c+'色' : '');
+    function laneText(e, compact, ev, noHeat){
+      const l = parseLane(e && e.lane), c = colorOf(e, ev), h = noHeat ? 0 : parseHeat(e && e.heat);
+      if(compact) return (h ? h+'組' : '') + (l ? l+'道' : '') + ((h||l) && c ? ' ' : '') + (c || '');
+      return [h ? '第 '+h+' 組' : '', l ? '第 '+l+' 道' : '', c ? c+'色' : ''].filter(Boolean).join('・');
     }
     /* ----- 田賽三次試跳／試擲（數字、X 犯規、O 免跳 → 自動取最佳成績） ----- */
     function normTry(v){
@@ -5549,13 +5562,17 @@ createApp({
     }
     function laneIntroText(e){
       const arr = sortEntries(e.entries||[]);
-      if(!arr.some(x=>x.lane || x.color || preMarkOf(e,x))) return '';
-      return arr.map(x=>{
-        const lp = laneText(x, true, e);
+      if(!arr.some(x=>x.lane || x.color || x.heat || preMarkOf(e,x))) return '';
+      const one = x=>{
+        const lp = laneText(x, true, e, true);
         const pmVal = preMarkOf(e, x);
         const pm = pmVal ? '（預賽 '+pmVal+'）' : '';
         return (lp ? lp+' ' : '') + clsLabel(x.cls) + (e.team ? '' : ' '+x.name) + pm;
-      }).join('、');
+      };
+      if(!arr.some(x=>parseHeat(x.heat))) return arr.map(one).join('、');
+      /* 有場次：依場次分段念，例「第1組：1道 紅 四年一班、2道 橙 四年二班；第2組：……」 */
+      const groups=[]; arr.forEach(x=>{ const h=parseHeat(x.heat); let g=groups.find(y=>y.h===h); if(!g){ g={h,list:[]}; groups.push(g); } g.list.push(x); });
+      return groups.map(g=>(g.h ? '第'+g.h+'組：' : '未分組：')+g.list.map(one).join('、')).join('；');
     }
     function startCheckin(e){ if(!need('checkin')) return; { const t=st.value.timeline.find(x=>(x.eventIds||[]).includes(e.id)); if(t) equipAlert(t.id); } e.status='checkin'; const intro=laneIntroText(e); bc('check', e.name+' 開始檢錄，請參賽'+(e.team?'班級選手':'選手')+'到司令台旁檢錄處報到。'+(intro?' 出賽道次：'+intro+'。':'')); log('開始檢錄：'+e.name); toast('已通知司儀廣播檢錄'); }
     function announceLanes(e){ if(!need('checkin')) return; const intro=laneIntroText(e); if(!intro){ toast('這組尚未填入道次或預賽秒數',true); return; } bc('check', e.name+' 決賽道次介紹：'+intro+'。'); log('送出道次與預賽給司儀：'+e.name); toast('已送出道次與預賽成績給司儀台'); }
@@ -6709,12 +6726,14 @@ createApp({
       const baseWant = imType.value==='results' ? ['項目','年級','性別','班級','姓名','成績','名次'] : ['單位','姓名','職稱','備註','類別'];
       const hasLaneCol = imType.value==='results' && hdr.some(h=>['道次','跑道'].includes(h.trim()));
       const hasColorCol = imType.value==='results' && hdr.some(h=>['衣服顏色','顏色','背心顏色'].includes(h.trim()));
+      const hasHeatCol = imType.value==='results' && hdr.some(h=>['場次','組次','第幾場','第幾組'].includes(h.trim()));
       const hasPreCol = imType.value==='results' && hdr.some(h=>['預賽成績','預賽秒數','預賽'].includes(h.trim()));
       const hasNoteCol = imType.value==='results' && hdr.some(h=>['備註','違規備註'].includes(h.trim()));
       const hasTryCols = imType.value==='results' && hdr.some(h=>['第一次','第一次成績','一次'].includes(h.trim()));
       const want = baseWant.slice();
       if(hasLaneCol) want.push('道次');
       if(hasColorCol) want.push('衣服顏色');
+      if(hasHeatCol) want.push('場次');
       if(hasPreCol) want.push('預賽成績');
       if(hasNoteCol) want.push('備註');
       if(hasTryCols) want.push('第一次','第二次','第三次');
@@ -6725,6 +6744,7 @@ createApp({
         if(w==='性別' && t==='組別') return true;
         if(w==='成績' && t==='最佳成績') return true;
         if(w==='道次' && t==='跑道') return true;
+        if(w==='場次' && (t==='組次' || t==='第幾場' || t==='第幾組')) return true;
         if(w==='衣服顏色' && (t==='顏色' || t==='背心顏色')) return true;
         if(w==='預賽成績' && (t==='預賽秒數' || t==='預賽')) return true;
         if(w==='備註' && t==='違規備註') return true;
@@ -6735,6 +6755,7 @@ createApp({
       }));
       want.forEach((w,i)=>{ if(idx[i]<0) idx[i]=i; });
       imHeaders.value=want;
+      const heatIdx = want.indexOf('場次');
       const laneIdx = want.indexOf('道次'), colorIdx = want.indexOf('衣服顏色'), preIdx = want.indexOf('預賽成績'), noteIdx = want.indexOf('備註');
       const t1Idx = want.indexOf('第一次'), t2Idx = want.indexOf('第二次'), t3Idx = want.indexOf('第三次');
       const out=body.filter(r=>r.some(c=>String(c).trim())).slice(0,3000).map((r,li)=>{
@@ -6743,6 +6764,7 @@ createApp({
         let [it,gr,gd,cl,nm,mk,pl]=cells;
         const lane = laneIdx>=0 ? parseLane(cells[laneIdx]) : 0;
         const color = colorIdx>=0 ? normColor(cells[colorIdx]) : '';
+        const heat = heatIdx>=0 ? parseHeat(cells[heatIdx]) : 0;
         let preMark = preIdx>=0 ? String(cells[preIdx]||'').trim() : '';
         if(preMark){ const ps=parseTimeSec(preMark); if(!isNaN(ps)) preMark = ps>=60 ? formatMinSec(ps) : ps.toFixed(2); }
         const note = noteIdx>=0 ? String(cells[noteIdx]||'').trim().slice(0,40) : '';
@@ -6763,10 +6785,10 @@ createApp({
         if(!code && pl!=='' && !parseInt(pl)){ row.msg='名次「'+pl+'」不是數字'; return row; }
         const evId=def.key+'-'+g+'-'+(gender==='男'?'M':gender==='女'?'F':'X'); const ev=st.value.events.find(e=>e.id===evId);
         const evName=ev ? ev.name : makeEvent(def,g,gender,0).name+'（新增項目）';
-        const laneHint = (lane || color) ? '・'+(lane?'第'+lane+'道':'')+(color||DEFAULT_LANE_COLORS[lane]?'（'+(color||DEFAULT_LANE_COLORS[lane])+'）':'') : '';
+        const laneHint = (heat ? '・第'+heat+'組' : '') + ((lane || color) ? '・'+(lane?'第'+lane+'道':'')+(color||DEFAULT_LANE_COLORS[lane]?'（'+(color||DEFAULT_LANE_COLORS[lane])+'）':'') : '');
         const preHint = preMark ? '・預賽 '+preMark : '';
         const tryHint = (tries && tries.some(v=>v!=='')) ? '・三試('+tries.map(v=>v||'—').join('/')+')' : '';
-        row.ok=true; row.target=evName+laneHint+preHint+tryHint+(code?'・'+code:'')+(needCls?'・'+ZH[g]+'年級將調為 '+needCls+' 班':''); row.data={ evId, def:def.key, base:def.base, g, gender, cls, name:nm, mark:code?'':mk, place:code?'':pl, code, needCls, lane, color, preMark, note, tries }; return row;
+        row.ok=true; row.target=evName+laneHint+preHint+tryHint+(code?'・'+code:'')+(needCls?'・'+ZH[g]+'年級將調為 '+needCls+' 班':''); row.data={ evId, def:def.key, base:def.base, g, gender, cls, name:nm, mark:code?'':mk, place:code?'':pl, code, needCls, lane, color, heat, preMark, note, tries }; return row;
       });
       imRows.value = append ? imRows.value.concat(out) : out;
     }
@@ -6800,7 +6822,7 @@ createApp({
         let ev=st.value.events.find(e=>e.id===id);
         if(!ev){ const d0=list[0], def=EVENT_DEFS.find(d=>d.key===d0.def)||customDef(d0.base); ev=makeEvent(def,d0.g,d0.gender,st.value.events.length); st.value.events.push(ev); attachToBatch(ev); } // 例如三年級 60 公尺：系統原本沒有就自動建立
         if(imMode.value==='replace') ev.entries=[];
-        list.forEach(d=>{ let x=ev.entries.find(e=>e.cls===d.cls && (ev.team || e.name===d.name)); if(!x){ x={ id:uid(), cls:d.cls, name:d.name, mark:'', place:'', dq:false, present:null }; ev.entries.push(x); } x.name=d.name||x.name; if(d.mark!=='') x.mark=d.mark; if(d.place!=='') x.place=parseInt(d.place); if(d.lane) x.lane=d.lane; if(d.color) x.color=d.color; if(d.preMark) x.preMark=d.preMark; if(d.note) x.note=d.note; if(d.tries && d.tries.some(v=>v!=='')) x.tries=d.tries.slice(0,3); x.code=d.code||''; x.dq=!!d.code; if(d.code){ x.mark=''; x.place=''; } });
+        list.forEach(d=>{ let x=ev.entries.find(e=>e.cls===d.cls && (ev.team || e.name===d.name)); if(!x){ x={ id:uid(), cls:d.cls, name:d.name, mark:'', place:'', dq:false, present:null }; ev.entries.push(x); } x.name=d.name||x.name; if(d.mark!=='') x.mark=d.mark; if(d.place!=='') x.place=parseInt(d.place); if(d.lane) x.lane=d.lane; if(d.color) x.color=d.color; if(d.heat) x.heat=d.heat; if(d.preMark) x.preMark=d.preMark; if(d.note) x.note=d.note; if(d.tries && d.tries.some(v=>v!=='')) x.tries=d.tries.slice(0,3); x.code=d.code||''; x.dq=!!d.code; if(d.code){ x.mark=''; x.place=''; } });
         ev.entries = sortEntries(ev.entries); autoRecEv(ev);
         const after=list[0].after||imAfter.value;
         if(after==='published'){ ev.status='published'; ev.ts=Date.now(); ev.publishedAt=(new Date().getMonth()+1)+'/'+pad(new Date().getDate())+' '+hhmm(); }
