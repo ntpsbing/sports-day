@@ -2083,7 +2083,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <div class="card mb-4">
         <label class="lbl" for="ckEv">選擇比賽項目</label>
         <select id="ckEv" class="inp" v-model="ckEvId">
-          <optgroup v-for="grp in pickEvGroups" :key="grp.label" :label="grp.label"><option v-for="e in grp.list" :key="e.id" :value="e.id">{{ e.name }}（{{ STATUS[e.status] }}）</option></optgroup>
+          <optgroup v-for="grp in pickEvGroups" :key="grp.label" :label="grp.label"><option v-for="e in grp.list" :key="e.id" :value="e.id">{{ dayTimeOf(e) ? dayTimeOf(e)+' ' : '' }}{{ e.name }}（{{ STATUS[e.status] }}）</option></optgroup>
         </select>
       </div>
       <div v-if="ckEv" class="card">
@@ -2141,7 +2141,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <div class="card mb-4">
         <label class="lbl" for="scEv">選擇比賽項目</label>
         <select id="scEv" class="inp" v-model="scEvId">
-          <optgroup v-for="grp in pickEvGroups" :key="grp.label" :label="grp.label"><option v-for="e in grp.list" :key="e.id" :value="e.id">{{ e.name }}（{{ STATUS[e.status] }}）</option></optgroup>
+          <optgroup v-for="grp in pickEvGroups" :key="grp.label" :label="grp.label"><option v-for="e in grp.list" :key="e.id" :value="e.id">{{ dayTimeOf(e) ? dayTimeOf(e)+' ' : '' }}{{ e.name }}（{{ STATUS[e.status] }}）</option></optgroup>
         </select>
       </div>
       <div class="card-flat mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -4205,7 +4205,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204085500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204141500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5173,10 +5173,39 @@ createApp({
     /* ----- 共用清單 ----- */
     const preEvents = computed(()=>st.value.events.filter(e=>e.stage==='pre'));
     const dayEvents = computed(()=>st.value.events.filter(e=>e.stage==='day'));
-    /* 檢錄、成績登錄的項目下拉：維持「當天／會前賽」分組，組內還沒比完的排前面（比賽中→檢錄中→未開始→已比完） */
-    const pickEvGroups = computed(()=>{ const rank={ running:0, checkin:1, none:2 }; const rk=e=>(e.status in rank)?rank[e.status]:3;
-      const sortTodo=list=>list.map((e,i)=>({ e, i })).sort((a,b)=>(rk(a.e)-rk(b.e)) || (a.i-b.i)).map(x=>x.e);
-      return [ { label:'運動會當天比賽', list:sortTodo(dayEvents.value) }, { label:'會前賽', list:sortTodo(preEvents.value) } ].filter(g=>g.list.length); });
+    /* 當天比賽時間對照表（優先讀目前節目單 timeline，若無則回退 PROGRAM）：確保下拉選單與司儀預讀嚴格依當天比賽時間排序 */
+    const dayScheduleMap = computed(()=>{
+      const m = new Map();
+      const addFrom = list => (list||[]).slice()
+        .sort((a,b)=>String(a.time||'99:99').localeCompare(String(b.time||'99:99')) || (a.no||999)-(b.no||999))
+        .forEach(t=>{
+          (t.eventIds || t.ev || []).forEach((id, idx)=>{
+            if(!m.has(id)) m.set(id, { time: String(t.time||'99:99'), sub: idx });
+          });
+        });
+      addFrom(st.value.timeline);
+      addFrom(PROGRAM);
+      return m;
+    });
+    function dayTimeOf(e){
+      if(!e || e.stage!=='day') return '';
+      const info = dayScheduleMap.value.get(e.id);
+      return (info && info.time && info.time!=='99:99') ? info.time : '';
+    }
+    function cmpDaySchedule(a,b){
+      const ia = dayScheduleMap.value.get(a.id), ib = dayScheduleMap.value.get(b.id);
+      const ta = ia ? ia.time : '99:99', tb = ib ? ib.time : '99:99';
+      if(ta!==tb) return ta.localeCompare(tb);
+      const sa = ia ? ia.sub : 999, sb = ib ? ib.sub : 999;
+      if(sa!==sb) return sa - sb;
+      return (a.order||0) - (b.order||0);
+    }
+    /* 檢錄、成績登錄的項目下拉：當天比賽嚴格按比賽時間順序排放，比完賽已公布的項目自動排到當天比賽最後 */
+    const pickEvGroups = computed(()=>{
+      const sortDay = list => list.slice().sort((a,b)=> (isPub(a)?1:0)-(isPub(b)?1:0) || cmpDaySchedule(a,b));
+      const sortPre = list => list.slice().sort((a,b)=> (isPub(a)?1:0)-(isPub(b)?1:0) || (a.order||0)-(b.order||0));
+      return [ { label:'運動會當天比賽', list:sortDay(dayEvents.value) }, { label:'會前賽', list:sortPre(preEvents.value) } ].filter(g=>g.list.length);
+    });
     const reviewEvents = computed(()=>st.value.events.filter(e=>e.status==='review'));
     const publishedEvents = computed(()=>st.value.events.filter(isPub).sort((a,b)=>(b.ts||0)-(a.ts||0)));
     const latestPublished = computed(()=>publishedEvents.value.slice(0,8));
@@ -5480,7 +5509,7 @@ createApp({
       if(s) return { ...base, background:'#eff6ff', color:'#1e3a8a', borderColor:'#bfdbfe' };
       return { ...base, background:'transparent', color:'var(--muted)' };
     }
-    const ckEvId = ref('r4-4-M');
+    const ckEvId = ref('');
     const ckEv = computed(()=>st.value.events.find(e=>e.id===ckEvId.value));
     const ckEntries = computed(()=>ckEv.value ? sortEntries(ckEv.value.entries) : []);
     const ckStat = computed(()=>{ const e=ckEv.value; if(!e) return {}; return { here:e.entries.filter(x=>x.present===true).length, away:e.entries.filter(x=>x.present===false).length, unk:e.entries.filter(x=>x.present===null).length }; });
@@ -5528,7 +5557,13 @@ createApp({
     function finishCheckin(e){ if(!need('checkin')) return; e.status='running'; log('檢錄完成：'+e.name+'（到 '+ckStat.value.here+'）'); toast('檢錄完成，已交給裁判'); }
 
     /* ----- 成績登錄 ----- */
-    const scEvId = ref('r4-4-M');
+    const scEvId = ref('');
+    watch(pickEvGroups, gs=>{
+      const first = gs && gs[0] && gs[0].list && gs[0].list[0] && gs[0].list[0].id;
+      if(!first) return;
+      if(!ckEvId.value || !st.value.events.some(e=>e.id===ckEvId.value)) ckEvId.value = first;
+      if(!scEvId.value || !st.value.events.some(e=>e.id===scEvId.value)) scEvId.value = first;
+    }, { immediate:true });
     const scEv = computed(()=>st.value.events.find(e=>e.id===scEvId.value));
     const scShake = ref(false);
     const scRows = computed(()=>{ const e=scEv.value; if(!e) return []; const r=ranked(e); const map=new Map(r.map(x=>[x.e.id,x.place])); return sortEntries(e.entries).map(x=>({ e:x, place:map.get(x.e?x.e.id:x.id) || map.get(x.id) })); });
@@ -5598,7 +5633,7 @@ createApp({
     const mcText = ref(''); const bcCat = ref(0); const mcNotify = ref('');
     const mcPrepTab = ref('lanes'); const mcAwardScope = ref('day');
     const mcLaneRank = s => ({ running:0, checkin:1, none:2, review:3, published:4, awarded:5 }[s] ?? 9);
-    const mcLaneEvents = computed(()=> dayEvents.value.slice().sort((a,b)=> mcLaneRank(a.status)-mcLaneRank(b.status) || (a.order||0)-(b.order||0)));
+    const mcLaneEvents = computed(()=> dayEvents.value.slice().sort((a,b)=> (isPub(a)?1:0)-(isPub(b)?1:0) || cmpDaySchedule(a,b)));
     const mcAwardEvents = computed(()=>{
       const base = mcAwardScope.value==='day' ? dayEvents.value : st.value.events;
       return base.filter(e=> e.status==='review' || isPub(e))
@@ -7505,7 +7540,7 @@ createApp({
       drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, fixPreMark, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, backTl, grandChamp, grandLabel, bbGrade, bbAllGrades, bbMaxPlace, bbRule, bbData, bbPrinting, bbPrintData, printBoard, downloadBoardXlsx, unarrive, undoBatch, downloadTemplate,
       OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, watchOv, watchBig, toggleWatchBig, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
       roleObj, myPages, navPages, myTasks, dateLabel, go, badge, kpi, ask, modalOk, clsLabel,
-      ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, pickEvGroups, reviewEvents, publishedEvents, latestPublished, checkinEvents,
+      ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, dayTimeOf, pickEvGroups, reviewEvents, publishedEvents, latestPublished, checkinEvents,
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
       tlTime, startTl, finishTl, delay,
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
