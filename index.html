@@ -539,16 +539,19 @@ html.ov-transparent body::before{ display:none; }
 .video{ position:relative; width:100%; aspect-ratio:16/9; max-width:100%; background:#000; border-radius:14px; overflow:hidden; }
 .video iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
 .video-ov{ position:absolute; left:12px; right:12px; bottom:54px; z-index:4; pointer-events:none; display:flex; flex-direction:column; gap:6px; }
+.watch-top-tick{ position:absolute; left:12px; right:12px; top:10px; z-index:4; pointer-events:none; border-radius:10px; }
 .video-ov .lt{ max-width:100%; box-shadow:0 4px 18px rgba(0,0,0,.45); }
 .video-ov .lt-tag{ font-size:13px; padding:6px 10px; } .video-ov .lt-tag small{ font-size:10px; }
 .video-ov .lt-body{ padding:6px 12px; } .video-ov .lt-title{ font-size:16px; } .video-ov .lt-line{ font-size:13px; }
-@media (max-width:600px){ .video-ov{ left:8px; right:8px; bottom:46px; } .video-ov .lt-tag{ font-size:11px; padding:4px 8px; } .video-ov .lt-title{ font-size:13px; } .video-ov .lt-line{ font-size:11px; -webkit-line-clamp:1; } }
+@media (max-width:600px){ .video-ov{ left:8px; right:8px; bottom:46px; } .watch-top-tick{ left:8px; right:8px; top:6px; } .video-ov .lt-tag{ font-size:11px; padding:4px 8px; } .video-ov .lt-title{ font-size:13px; } .video-ov .lt-line{ font-size:11px; -webkit-line-clamp:1; } }
 .watch-stage.watch-big, .watch-stage:fullscreen{ position:fixed !important; inset:0 !important; z-index:90 !important; width:100vw !important; height:100vh !important; height:100dvh !important; background:#000 !important; border-radius:0 !important; aspect-ratio:auto !important; }
 .watch-stage.watch-big .video-ov, .watch-stage:fullscreen .video-ov{ left:24px; right:24px; bottom:62px; }
+.watch-stage.watch-big .watch-top-tick, .watch-stage:fullscreen .watch-top-tick{ left:24px; right:24px; top:14px; }
 .watch-stage.watch-big .video-ov .lt-tag, .watch-stage:fullscreen .video-ov .lt-tag{ font-size:17px; padding:10px 16px; }
 .watch-stage.watch-big .video-ov .lt-title, .watch-stage:fullscreen .video-ov .lt-title{ font-size:24px; }
 .watch-stage.watch-big .video-ov .lt-line, .watch-stage:fullscreen .video-ov .lt-line{ font-size:18px; }
-.watch-fs-exit{ position:absolute; top:14px; right:14px; z-index:6; background:rgba(0,0,0,.68); color:#fff; border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:8px 16px; font-weight:800; font-size:15px; cursor:pointer; }
+.watch-fs-exit{ position:absolute; top:58px; right:18px; z-index:6; background:rgba(0,0,0,.72); color:#fff; border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:8px 16px; font-weight:800; font-size:15px; cursor:pointer; }
+.ov-top-tick{ position:fixed; top:max(14px, env(safe-area-inset-top,0px)); left:max(24px, env(safe-area-inset-left,0px)); right:max(24px, env(safe-area-inset-right,0px)); z-index:82; border-radius:10px; }
 .pbox{ border:2px solid var(--line); border-radius:12px; padding:12px 14px; }
 .pbox.warn{ border-color:var(--warn); background:var(--warn-soft); }
 .pbox.bad{ border-color:var(--bad); background:var(--bad-soft); }
@@ -1719,7 +1722,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div :class="['board', { 'board-cd': cd }]">
           <div class="b-tick">
             <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
-            <div v-if="flashLine" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
+            <div v-if="flashLine && st.live.overlayFlash!==false" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
             <div v-if="reportLine" class="b-flash report" role="status">🚨 <b>現場通報・{{ reportLine.label }}</b>　{{ reportLine.text }}<span class="b-flash-at">{{ reportLine.at }}・{{ reportLine.state }}</span><span class="b-flash-note">（只有登入的工作人員看得到）</span></div>
           </div>
           <div class="b-head flex items-center justify-between gap-3 flex-wrap">
@@ -3858,7 +3861,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
     <section v-if="page==='watch'" class="fade-up">
       <div class="watch-tick mb-4">
         <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
-        <div v-if="flashLine" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
+        <div v-if="flashLine && st.live.overlayFlash!==false" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
       </div>
       <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
         <div style="grid-column:span 2;min-width:0" class="watch-main">
@@ -3868,13 +3871,13 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div v-else-if="canEmbed && embedUrl">
             <div id="watchStage" :class="['video','watch-stage', { 'watch-big': watchBig }]">
               <iframe :src="embedUrl" title="運動會直播" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+              <div v-if="watchOv && watchBig && st.live.overlayTicker!==false" class="watch-top-tick ov-tick ticker"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
               <button v-if="watchBig" type="button" class="watch-fs-exit" @click="toggleWatchBig(false)">✕ 縮小離開全螢幕</button>
               <div v-if="watchOv" class="video-ov">
                 <div class="lt" :key="'w'+ovSlide.key+ovIdx">
                   <div :class="['lt-tag', ovSlide.urgent ? 'urgent' : '']"><small>LIVE</small>{{ ovSlide.tag }}</div>
                   <div class="lt-body"><div class="lt-title">{{ ovSlide.title }}</div><div class="lt-line">{{ ovSlide.line }}</div></div>
                 </div>
-                <div v-if="watchBig && st.live.overlayTicker!==false" class="ov-tick ticker" style="border-radius:10px"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 mt-2">
@@ -3950,15 +3953,24 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <label class="lbl mt-3">輪播內容</label>
           <div class="flex gap-2 flex-wrap"><button v-for="m in OV_MODES" :key="m.id" :class="['btn btn-sm', st.live.overlayModes.includes(m.id)?'btn-primary':'']" @click="toggleOvMode(m.id)">{{ st.live.overlayModes.includes(m.id) ? '✔ ' : '' }}{{ m.name }}</button></div>
           <label class="lbl mt-3">跑馬燈與臨時插播</label>
-          <div class="flex gap-2 flex-wrap items-center"><button :class="['btn btn-sm', st.live.overlayTicker!==false ? 'btn-primary' : '']" @click="setLive('overlayTicker', st.live.overlayTicker===false)">{{ st.live.overlayTicker!==false ? '✔ 畫面最下方顯示跑馬燈' : '跑馬燈：關閉中（按一下打開）' }}</button><span class="small muted">臨時插播、緊急更正一定會優先跳出在字卡上。</span></div>
+          <div class="flex gap-2 flex-wrap items-center">
+            <button :class="['btn btn-sm', st.live.overlayTicker!==false ? 'btn-primary' : '']" @click="setLive('overlayTicker', st.live.overlayTicker===false)">{{ st.live.overlayTicker!==false ? '✔ 畫面最上方顯示跑馬燈' : '跑馬燈：已關閉（點此開啟）' }}</button>
+            <button :class="['btn btn-sm', st.live.overlayFlash!==false ? 'btn-primary' : '']" @click="setLive('overlayFlash', st.live.overlayFlash===false)">{{ st.live.overlayFlash!==false ? '✔ 顯示臨時插播（點此關閉）' : '臨時插播：已關閉（點此開啟）' }}</button>
+          </div>
           <div v-if="can('live') || can('flow')" class="card-flat mt-3" style="border:1.5px solid #C99A00;background:#FFFBEB">
             <div class="font-bold small mb-1">📢 自訂跑馬燈／臨時插播文字（直播與看板同步顯示）</div>
             <input class="inp" v-model.trim="tk.text" maxlength="80" placeholder="輸入要跑馬燈或插播的文字（例：六年級大隊接力即將開跑！）">
             <div class="flex flex-wrap items-center gap-2 mt-2">
-              <select class="inp" style="width:auto;min-height:38px;padding:4px 10px" v-model.number="tk.mins"><option :value="10">顯示 10 分鐘</option><option :value="30">顯示 30 分鐘</option><option :value="60">顯示 1 小時</option><option :value="0">手動下架前一直顯示</option></select>
-              <label class="small flex items-center gap-1" style="cursor:pointer"><input type="checkbox" v-model="tk.mc" style="width:18px;height:18px"> 同時跳上直播疊字大字卡（臨時插播）</label>
+              <span class="small">顯示</span>
+              <input class="inp num" type="number" min="1" max="180" style="width:74px;min-height:36px;padding:4px 8px;text-align:center" v-model.number="tk.mins" aria-label="顯示分鐘數">
+              <span class="small">分鐘</span>
+              <button type="button" class="btn btn-sm" style="min-height:30px;padding:2px 8px" @click="tk.mins=1">1分</button>
+              <button type="button" class="btn btn-sm" style="min-height:30px;padding:2px 8px" @click="tk.mins=3">3分</button>
+              <button type="button" class="btn btn-sm" style="min-height:30px;padding:2px 8px" @click="tk.mins=5">5分</button>
+              <button type="button" class="btn btn-sm" style="min-height:30px;padding:2px 8px" @click="tk.mins=10">10分</button>
             </div>
-            <div class="flex gap-2 flex-wrap mt-2">
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <label class="small flex items-center gap-1" style="cursor:pointer"><input type="checkbox" v-model="tk.mc" style="width:18px;height:18px"> 同時跳上直播疊字大字卡（臨時插播）</label>
               <button type="button" class="btn btn-sm btn-primary" :disabled="!tk.text.trim()" @click="addTicker">送出上跑馬燈</button>
             </div>
             <div v-if="tickerMsgs.length" class="mt-2 pt-2" style="border-top:1px solid #FDE68A">
@@ -3985,12 +3997,12 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       </div>
     </section>
 
-    <!-- 直播疊字畫面（全螢幕） -->
+    <!-- 直播疊字畫面（全螢幕：跑馬燈在最上方，字卡與插播在最下方） -->
     <section v-if="page==='overlay'" class="overlay" :style="ovBgStyle">
-      <button class="ov-exit" @click="go('live')">離開疊字畫面</button>
+      <div class="ov-top-tick ov-tick ticker" v-if="st.live.overlayTicker!==false"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+      <button class="ov-exit" style="top:64px" @click="go('live')">離開疊字畫面</button>
       <div class="ov-stack">
         <div class="lt" :key="'o'+ovSlide.key+ovIdx"><div :class="['lt-tag', ovSlide.urgent ? 'urgent' : '']"><small>LIVE</small>{{ ovSlide.tag }}</div><div class="lt-body"><div class="lt-title">{{ ovSlide.title }}</div><div class="lt-line">{{ ovSlide.line }}</div></div></div>
-        <div class="ov-tick ticker" v-if="st.live.overlayTicker!==false"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
       </div>
     </section>
 
@@ -4193,7 +4205,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204085000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204085500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5243,15 +5255,17 @@ createApp({
       setTimeout(()=>{ autoBusy=false; const t=st.value.timeline.find(x=>x.id===id); if(t && t.status==='todo' && nextTl.value===t){ startTl(t); log('系統自動開始：'+t.title+'（總控未按）'); } }, 1000+Math.floor(Math.random()*6000)); });
     /* ----- 跑馬燈公告：總控臨時輸入，排在跑馬燈最前面，時間到自動下架（存在 settings.ticker，所有裝置同步） ----- */
     const TICKER_TPL = ['下雨了，比賽暫停，請家長到風雨操場或走廊等候','請家長在觀眾區觀賽，不要進入比賽場地，謝謝合作','請車輛勿停放校門口，以免影響交通','失物招領請到司令台旁服務台','流程順延，請留意司儀廣播'];
-    const tkOpen = ref(false); const tk = reactive({ text:'', mins:30, mc:false });
+    const tkOpen = ref(false); const tk = reactive({ text:'', mins:3, mc:false });
     const tickerMsgs = computed(()=>(st.value.settings.ticker||[]).filter(m=>!m.until || m.until>nowTick.value));
     const hhmmOf = ts => hhmm(new Date(ts));
     function addTicker(){ if(!(can('flow') || can('live'))){ need('flow'); return; } const text=tk.text.trim(); if(!text) return;
+      const mins = Math.max(0, Number(tk.mins)||0);
+      const until = mins ? Date.now()+mins*60000 : 0;
       const list=(st.value.settings.ticker||[]).filter(m=>!m.until || m.until>Date.now());
-      list.unshift({ id:'tk'+Date.now(), text, at:hhmm(), ts:Date.now(), until: tk.mins ? Date.now()+tk.mins*60000 : 0 });
+      list.unshift({ id:'tk'+Date.now(), text, at:hhmm(), ts:Date.now(), until });
       st.value.settings.ticker=list.slice(0,2);
-      if(tk.mc) bc('insert', '大會報告：'+text);
-      log('跑馬燈公告：'+text); toast('已上跑馬燈'+(tk.mc?'，並同步跳上直播字卡與司儀台':'')); tk.text=''; tk.mc=false; }
+      if(tk.mc){ bc('insert', '大會報告：'+text); const last=st.value.broadcasts[st.value.broadcasts.length-1]; if(last && until) last.until=until; st.value.live.overlayFlash=true; }
+      log('跑馬燈公告：'+text+(mins?'（'+mins+'分鐘）':'')); toast('已上跑馬燈'+(mins?'（顯示 '+mins+' 分鐘）':'')+(tk.mc?'，並同步跳上直播字卡':'')); tk.text=''; tk.mc=false; }
     function removeTicker(m){ if(!(can('flow') || can('live'))){ need('flow'); return; } st.value.settings.ticker=(st.value.settings.ticker||[]).filter(x=>x.id!==m.id); log('跑馬燈公告下架：'+m.text); toast('已從跑馬燈移除'); }
     /* ----- 節目單頁（家長、導師）：依年級亮起相關節目 ----- */
     const PG_GRADES = [{id:'all',name:'全部'},{id:'kg',name:'幼兒園・天使班'},{id:'1',name:'一年級'},{id:'2',name:'二年級'},{id:'3',name:'三年級'},{id:'4',name:'四年級'},{id:'5',name:'五年級'},{id:'6',name:'六年級'}];
@@ -6925,8 +6939,8 @@ createApp({
     onMounted(()=>{ const setH=()=>{ let h=0; document.querySelectorAll('.topbar, .noticebar').forEach(t=>{ const cs=getComputedStyle(t); if(t.offsetParent!==null && (cs.position==='sticky' || cs.position==='fixed')){ const r=t.getBoundingClientRect(); if(r.top < 140) h=Math.max(h, r.bottom); } }); document.documentElement.style.setProperty('--topbar-h', Math.max(0,Math.round(h))+'px'); };
       setH(); window.addEventListener('resize', setH); window.addEventListener('scroll', ()=>requestAnimationFrame(setH), { passive:true }); setInterval(setH, 2000); });
     /* 看板跑馬燈下方「跳一行」：最近 10 分鐘的臨時插播／緊急更正（大家都看得到）；未處理的現場通報（只有登入的工作人員、非投影模式看得到） */
-    const flashLine = computed(()=>{ const lim=nowTick.value-600000;
-      const b=st.value.broadcasts.filter(x=>!x.cancelled && ['urgent','insert'].includes(x.type) && (x.ts||0)>=lim).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+    const flashLine = computed(()=>{ const now=nowTick.value, lim=now-600000;
+      const b=st.value.broadcasts.filter(x=>!x.cancelled && ['urgent','insert'].includes(x.type) && (x.until ? x.until>now : (x.ts||0)>=lim)).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
       if(!b) return null; return { urgent:b.type==='urgent', icon:b.type==='urgent'?'⚠️':'📣', label:b.type==='urgent'?'緊急更正':'臨時插播', text:String(b.text||'').replace(/^大會報告：/,''), at:b.at||'' }; });
     const reportLine = computed(()=>{ if(isPublicView.value || boardMode.value) return null;
       const r=st.value.reports.filter(x=>isOpenR(x)).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0) || (b.ts||0)-(a.ts||0))[0];
@@ -7154,7 +7168,7 @@ createApp({
 
     const ovIdx = ref(0);
     const ovSlide = computed(()=>{
-      const fl=flashLine.value; if(fl) return { key:'x'+fl.at+fl.text.length, tag:fl.label, title:fl.text, line:'大會廣播 '+fl.at, urgent:fl.urgent };
+      const fl = st.value.live.overlayFlash!==false ? flashLine.value : null; if(fl) return { key:'x'+fl.at+fl.text.length, tag:fl.label, title:fl.text, line:'大會廣播 '+fl.at, urgent:fl.urgent };
       const modes = st.value.live.overlayModes.length ? st.value.live.overlayModes : ['flow'];
       const m = modes[ovIdx.value % modes.length];
       if(m==='award' && readyBatchObj.value){ const b=readyBatchObj.value, r=presenterOf(b); return { key:'a'+b.id, tag:'頒獎進行中', title:b.title, line:'頒獎人 '+personText(r.p)+'｜集合地點 '+b.place }; }
@@ -7165,7 +7179,7 @@ createApp({
     const ovCss = computed(()=>(OV_BG.find(b=>b.id===st.value.live.overlayBg)||OV_BG[0]).css);
     const ovBgStyle = computed(()=>({ background: ovCss.value }));
     const ovPrevStyle = computed(()=>({ background: ovCss.value==='transparent' ? 'repeating-conic-gradient(#C9D3DD 0 25%, #F4F7FA 0 50%) 0 0/22px 22px' : ovCss.value }));
-    setInterval(()=>{ if(page.value==='overlay' || page.value==='live') ovIdx.value++; },8000);
+    setInterval(()=>{ if(page.value==='overlay' || page.value==='live' || page.value==='watch') ovIdx.value++; },8000);
     watch(()=>[page.value, st.value.live.overlayBg], ()=>{ document.documentElement.classList.toggle('ov-transparent', page.value==='overlay' && st.value.live.overlayBg==='none'); }, { immediate:true });
     /* QR Code：畫在每個 .qr-slot 裡（看板、直播頁） */
     function renderQR(){ nextTick(()=>{ document.querySelectorAll('.qr-slot').forEach(el=>{
