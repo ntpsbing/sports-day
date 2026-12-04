@@ -2310,6 +2310,103 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       <div class="card-flat mb-4" v-if="readyBatchObj">
         <div class="small mt-1" v-if="readyBatchObj">目前頒獎：<b>{{ shortTitle(readyBatchObj.title) }}</b>　頒獎人：<b style="font-size:20px;color:var(--brand)">{{ personText(presenterOf(readyBatchObj).p) }}</b></div>
       </div>
+      <!-- 👀 司儀提早預讀區：道次介紹・當天得獎名單與成績 -->
+      <fold-card k="mc-preview" :open="true" cls="mb-4" style="border-left:6px solid var(--brand)">
+        <template #title>👀 司儀提早預讀：道次介紹・當天得獎名單與成績</template>
+        <template #sum>
+          <span class="sumchip">道次 {{ mcLaneEvents.length }} 組</span>
+          <span class="sumchip ok" v-if="mcAwardPubCount">已公布 {{ mcAwardPubCount }} 組</span>
+          <span class="sumchip warn" v-if="mcAwardReviewCount">預讀中 {{ mcAwardReviewCount }} 組</span>
+        </template>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="seg">
+            <button :class="{on:mcPrepTab==='lanes'}" @click="mcPrepTab='lanes'">🏃 當天道次介紹（{{ mcLaneEvents.length }}）</button>
+            <button :class="{on:mcPrepTab==='awards'}" @click="mcPrepTab='awards'">🏅 當天得獎與成績（{{ mcAwardPubCount + mcAwardReviewCount }}）</button>
+          </div>
+          <div v-if="mcPrepTab==='awards'" class="seg">
+            <button :class="{on:mcAwardScope==='day'}" @click="mcAwardScope='day'">只看當天比賽</button>
+            <button :class="{on:mcAwardScope==='all'}" @click="mcAwardScope='all'">含會前賽已公布</button>
+          </div>
+        </div>
+
+        <!-- 分頁 A：當天道次介紹 -->
+        <div v-if="mcPrepTab==='lanes'">
+          <p class="small muted mb-3">開賽前即可直接在此先看各組道次、衣服顏色、選手全名與預賽秒數（還沒比的項目排在最前面）；也可以隨時複製道次稿或直接加入待播報。</p>
+          <div v-if="!mcLaneEvents.length" class="small muted">目前沒有當天比賽項目。</div>
+          <div v-else class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+            <details v-for="(ev, idx) in mcLaneEvents" :key="ev.id" class="card-flat" :open="idx<2 || ev.status==='checkin' || ev.status==='running'">
+              <summary class="flex items-center justify-between gap-2 flex-wrap cursor-pointer" style="list-style:none;min-height:36px">
+                <span class="flex items-center gap-2 flex-wrap">
+                  <b style="font-size:17px">{{ ev.name }}</b>
+                  <span :class="['chip','st-'+ev.status]">{{ STATUS[ev.status] }}</span>
+                </span>
+                <span class="small muted">{{ (ev.entries||[]).length }} {{ ev.team ? '班' : '人' }} ▼</span>
+              </summary>
+              <div class="mt-2">
+                <div class="tblwrap">
+                  <table class="tbl small">
+                    <thead><tr><th>道次／顏色</th><th>班級</th><th v-if="!ev.team || isR4Ev(ev)">{{ ev.team ? '棒次選手' : '姓名' }}</th><th>預賽</th></tr></thead>
+                    <tbody>
+                      <tr v-for="x in sortEntries(ev.entries)" :key="x.id">
+                        <td style="white-space:nowrap"><span v-if="x.lane || x.color" :style="laneBadgeStyle(x, true)">{{ laneText(x, true) }}</span><span v-else class="muted">—</span></td>
+                        <td style="white-space:nowrap;font-weight:700">{{ clsLabel(x.cls) }}</td>
+                        <td v-if="!ev.team || isR4Ev(ev)">
+                          <template v-if="!ev.team"><b style="font-size:16px">{{ x.name || '—' }}</b></template>
+                          <template v-else><span v-if="r4LineText(ev,x.cls,true,false)" class="small">{{ r4LineText(ev,x.cls,true,false) }}</span><span v-else class="small muted">（導師尚未填名單）</span></template>
+                        </td>
+                        <td class="num" style="white-space:nowrap">{{ preMarkOf(ev,x) || '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <button type="button" class="btn btn-sm" @click="mcLaneCopy(ev)">📋 複製道次稿</button>
+                  <button v-if="can('mc') || canBc" type="button" class="btn btn-sm btn-primary" @click="mcQueueLane(ev)">🎤 加入待播報</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- 分頁 B：當天得獎名單與成績 -->
+        <div v-if="mcPrepTab==='awards'">
+          <p class="small muted mb-3">裁判登錄完送出審核後，司儀即可在此<b>提早預讀名字與成績</b>（黃框標示「尚待公布，請先預讀」）；紀錄組按下公布後立刻轉為綠框「已公布」，即可正式播報。</p>
+          <div v-if="!mcAwardEvents.length" class="small muted">目前還沒有已送審或已公布的{{ mcAwardScope==='day' ? '當天' : '' }}比賽成績，裁判送出成績後會即時出現在這裡。</div>
+          <div v-else class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+            <div v-for="ev in mcAwardEvents" :key="ev.id" class="card-flat" :style="isPub(ev) ? 'border-left:5px solid var(--ok);background:#F0FDF4' : 'border-left:5px solid #F59E0B;background:#FFFBEB'">
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <b style="font-size:17px">{{ ev.name }}</b>
+                  <span v-if="isPub(ev)" class="chip st-published">✔ 已公布（可播報）</span>
+                  <span v-else class="chip st-review">⧗ 裁判已送出・先預讀（尚待公布）</span>
+                </div>
+                <span v-if="ev.publishedAt" class="small muted num">{{ ev.publishedAt }}</span>
+              </div>
+              <div class="tblwrap">
+                <table class="tbl small">
+                  <thead><tr><th>名次</th><th>班級</th><th v-if="!ev.team || isR4Ev(ev)">{{ ev.team ? '隊員' : '姓名' }}</th><th>成績</th></tr></thead>
+                  <tbody>
+                    <tr v-for="x in ranked(ev).filter(r=>r.place && r.place<=Math.min(ev.awardTop,6))" :key="x.e.id">
+                      <td style="white-space:nowrap;font-weight:800">第 {{ ZH[x.place] }} 名</td>
+                      <td style="white-space:nowrap;font-weight:700">{{ clsLabel(x.e.cls) }}</td>
+                      <td v-if="!ev.team || isR4Ev(ev)">
+                        <template v-if="!ev.team"><b style="font-size:16px">{{ x.e.name || '—' }}</b></template>
+                        <template v-else><span v-if="r4LineText(ev,x.e.cls,true,false)" class="small">{{ r4LineText(ev,x.e.cls,true,false) }}</span><span v-else class="small muted">—</span></template>
+                      </td>
+                      <td class="num" style="white-space:nowrap;font-weight:700">{{ fmtMark(ev,x.e) || '—' }}<span v-if="x.e.record" class="rec-badge" style="margin-left:4px">🏆 破紀錄</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2" v-if="isPub(ev)">
+                <button type="button" class="btn btn-sm" @click="copy(annText(ev))">📋 複製得獎稿</button>
+                <button v-if="can('mc') || canBc" type="button" class="btn btn-sm btn-primary" @click="mcQueueResult(ev)">🎤 加入待播報</button>
+              </div>
+              <div v-else class="small mt-2" style="color:#B45309;font-weight:700">※ 成績尚待紀錄組確認公布，目前僅供司儀提早預讀選手姓名與成績。</div>
+            </div>
+          </div>
+        </div>
+      </fold-card>
       <!-- 📜 講稿提示：現在這段的講稿放最上面，不用往下找 -->
       <div class="card mb-4" style="border-left:6px solid #6D4BC2" v-if="scriptLib.length">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
@@ -4049,7 +4146,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204073500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204080500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4293,6 +4390,7 @@ const HELP = {
 };
 /* 新功能公告：依組別顯示，每台裝置看過按「知道了」就不再出現（之後新增功能時，在最上面加一筆） */
 const WHATS_NEW = [
+  { id:'n20261204b', roles:['mc','control','record','checkin'], page:'mc', title:'👀 司儀台新增「道次介紹・當天得獎與成績」提早預讀區', text:'司儀台新增提早預讀卡片：開賽前就能先看當天所有決賽道次、顏色、選手全名與預賽秒數並一鍵加入播報；裁判送出成績審核後，司儀也能提早預讀名單與生難字（標示尚待公布），等紀錄組按下公布立刻轉綠燈即可播報。' },
   { id:'n20261204a', roles:['sport','record','control','mc'], page:'import', title:'📜 新增「歷屆大會紀錄」管理與自動判斷開關', text:'原「資料匯入」頁更名為「歷屆紀錄與匯入」，預設開啟「🏆 歷屆大會紀錄」分頁：可自行輸入、核對過往大會紀錄，並先預覽會標記哪些學生；確認無誤後按「確認完畢，儲存並啟用自動判斷」才會開始自動標記破大會紀錄。未啟用前不會自動標記。' },
   { id:'n20261203c', roles:['control','record','sport','mc','checkin','award'], page:'home', title:'賽程更新：四～六年級 100 公尺改列「當天」、四年級 4×100 接力改列「會前賽」', text:'四～六年級男女 100 公尺決賽在 12/5 當天「60、100公尺決賽」時段比（和三年級 60 公尺同一段），不再列在會前賽；四年級男女 4×100 接力已在會前賽比完，改列「會前賽」。檢錄、成績登錄的項目選單分成「運動會當天比賽」「會前賽」兩組，每組都是還沒比完的排前面。' },
   { id:'n20261203b', roles:['sport','record','control'], page:'score', title:'⌨️ 成績格按 Enter／Tab 直接跳下一位；表格可直接勾「🏆 破紀錄」', text:'用電腦登錄成績時，在成績格打完按 Enter 或 Tab，游標直接跳到下一位的成績格（Shift＋Tab 回上一位），不會再停在「改姓名」等按鈕上。成績表最右邊多一欄「破大會紀錄」（個人賽、4×100、大隊接力都有），有成績的選手或班級直接勾就好，不用再到成績查詢頁標記；公布後看板、跑馬燈、成績單會醒目顯示。' },
@@ -5436,6 +5534,25 @@ createApp({
 
     /* ----- 司儀 ----- */
     const mcText = ref(''); const bcCat = ref(0); const mcNotify = ref('');
+    const mcPrepTab = ref('lanes'); const mcAwardScope = ref('day');
+    const mcLaneRank = s => ({ running:0, checkin:1, none:2, review:3, published:4, awarded:5 }[s] ?? 9);
+    const mcLaneEvents = computed(()=> dayEvents.value.slice().sort((a,b)=> mcLaneRank(a.status)-mcLaneRank(b.status) || (a.order||0)-(b.order||0)));
+    const mcAwardEvents = computed(()=>{
+      const base = mcAwardScope.value==='day' ? dayEvents.value : st.value.events;
+      return base.filter(e=> e.status==='review' || isPub(e))
+        .slice().sort((a,b)=> (a.status==='review'?0:1)-(b.status==='review'?0:1) || (b.ts||0)-(a.ts||0) || (a.order||0)-(b.order||0));
+    });
+    const mcAwardReviewCount = computed(()=> dayEvents.value.filter(e=>e.status==='review').length);
+    const mcAwardPubCount = computed(()=> dayEvents.value.filter(isPub).length);
+    function mcLaneScript(ev){
+      const intro = laneIntroText(ev);
+      if(intro) return ev.name+' 決賽道次介紹：'+intro+'。';
+      const arr = sortEntries(ev.entries||[]);
+      return ev.name+' 參賽名單：'+arr.map(x=>clsLabel(x.cls)+(ev.team?'':' '+x.name)).join('、')+'。';
+    }
+    function mcLaneCopy(ev){ copy(mcLaneScript(ev)); }
+    function mcQueueLane(ev){ if(!canBc.value){ toast('請用工作人員帳號登入才能加入播報',true); return; } bc('check', mcLaneScript(ev)); toast('已將「'+ev.name+'」道次介紹加入待播報'); }
+    function mcQueueResult(ev){ if(!canBc.value){ toast('請用工作人員帳號登入才能加入播報',true); return; } bc('result', annText(ev)); toast('已將「'+ev.name+'」得獎名單加入待播報'); }
     /* ===== 通知老師：存在廣播資料裡（type:'notice'），依對象顯示在對方畫面上方 ===== */
     const ntText = ref(''), ntTo = ref('all'), ntAlsoMc = ref(false), noticeOpen = ref(false);
     const canReceive = computed(()=>FORMAL ? !!fb.user : role.value!=='public');
@@ -7316,7 +7433,7 @@ createApp({
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
       scEvId, scEv, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
       rvTab, rvNote, publish, sendBack, askReopen,
-      mcText, doneBc, addInsert, bcStyle,
+      mcText, doneBc, addInsert, bcStyle, mcPrepTab, mcAwardScope, mcLaneEvents, mcAwardEvents, mcAwardReviewCount, mcAwardPubCount, mcLaneCopy, mcQueueLane, mcQueueResult, sortEntries, annText,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
       RTYPES, STA, rf, rFilter, canHandle, openReports, myOpenReports, reportList, openMedicReports, submitReport, setReport, md, mdEditId, editMedical, cancelMedical, addMedical, medicalRows, eqFilter, ne, tlLabel, equipGroups, nextEquip, setEquip, addEquip, removeEquip, blockAccount, lunchTab, lunchInfo, lunchMissing, setLunchInfo, toggleLunch, callLunch, drinkInfo, drinkMissing, setDrinkInfo, toggleDrink, callDrink, customLunchItems, activeCustomLunch, lunchTargetsOf, customMissingOf, myCustomLunchItems, lunchFormOpen, lunchForm, openLunchForm, isLunchGradeAll, toggleLunchGrade, pickLunchGrades, toggleLunchTargetCls, lunchTargetSummary, saveLunchForm, updateCustomLunch, toggleCustomLunch, removeCustomLunch, notifyLunchTeachers, callCustomLunch, gf, gfEditId, editGift, cancelGift, addGift, announceGift, giftRows, giftText, activeStationId, mapLightbox, mapZoom, stationZoneOf, stationDotColor, pickStation, setStation, addStation, removeStation, supportMissing, initSupport,
       dockOpen, setDock, qa, quickAssign, person, useBackup, restorePrimary, eventPoints, setCustomPts, baseNames, bulk, applyBulk,
