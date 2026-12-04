@@ -538,6 +538,17 @@ html.ov-transparent body::before{ display:none; }
 @keyframes pulse{ 50%{ box-shadow:0 0 0 6px rgba(200,16,46,.25); } }
 .video{ position:relative; width:100%; aspect-ratio:16/9; max-width:100%; background:#000; border-radius:14px; overflow:hidden; }
 .video iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+.video-ov{ position:absolute; left:12px; right:12px; bottom:54px; z-index:4; pointer-events:none; display:flex; flex-direction:column; gap:6px; }
+.video-ov .lt{ max-width:100%; box-shadow:0 4px 18px rgba(0,0,0,.45); }
+.video-ov .lt-tag{ font-size:13px; padding:6px 10px; } .video-ov .lt-tag small{ font-size:10px; }
+.video-ov .lt-body{ padding:6px 12px; } .video-ov .lt-title{ font-size:16px; } .video-ov .lt-line{ font-size:13px; }
+@media (max-width:600px){ .video-ov{ left:8px; right:8px; bottom:46px; } .video-ov .lt-tag{ font-size:11px; padding:4px 8px; } .video-ov .lt-title{ font-size:13px; } .video-ov .lt-line{ font-size:11px; -webkit-line-clamp:1; } }
+.watch-stage.watch-big, .watch-stage:fullscreen{ position:fixed !important; inset:0 !important; z-index:90 !important; width:100vw !important; height:100vh !important; height:100dvh !important; background:#000 !important; border-radius:0 !important; aspect-ratio:auto !important; }
+.watch-stage.watch-big .video-ov, .watch-stage:fullscreen .video-ov{ left:24px; right:24px; bottom:62px; }
+.watch-stage.watch-big .video-ov .lt-tag, .watch-stage:fullscreen .video-ov .lt-tag{ font-size:17px; padding:10px 16px; }
+.watch-stage.watch-big .video-ov .lt-title, .watch-stage:fullscreen .video-ov .lt-title{ font-size:24px; }
+.watch-stage.watch-big .video-ov .lt-line, .watch-stage:fullscreen .video-ov .lt-line{ font-size:18px; }
+.watch-fs-exit{ position:absolute; top:14px; right:14px; z-index:6; background:rgba(0,0,0,.68); color:#fff; border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:8px 16px; font-weight:800; font-size:15px; cursor:pointer; }
 .pbox{ border:2px solid var(--line); border-radius:12px; padding:12px 14px; }
 .pbox.warn{ border-color:var(--warn); background:var(--warn-soft); }
 .pbox.bad{ border-color:var(--bad); background:var(--bad-soft); }
@@ -3854,7 +3865,25 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div v-if="!validUrl(st.live.url)" class="sky" style="padding:40px 24px 54px"><div class="b-label">網路直播</div><div class="b-big mt-2">直播尚未開始</div><p class="mt-2">攝影組按下「開始直播」後，這裡就會出現影片，右上角按鈕也會變成紅色「● 看直播」。</p>
             <div class="mt-4 card-flat no-print" style="color:var(--ink)" v-if="!FORMAL"><b>體驗版想看效果？</b>請先在選單最上方把身分切換成「攝影組（直播）」，到「直播」頁貼上任何一個 YouTube 網址並按「開始直播」，再切回「家長・觀眾」就能看到。
               <div class="mt-2"><button class="btn btn-sm btn-primary" @click="role='live'; go('live')">切換成攝影組去開播</button></div></div></div>
-          <div v-else-if="canEmbed && embedUrl" class="video"><iframe :src="embedUrl" title="運動會直播" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+          <div v-else-if="canEmbed && embedUrl">
+            <div id="watchStage" :class="['video','watch-stage', { 'watch-big': watchBig }]">
+              <iframe :src="embedUrl" title="運動會直播" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+              <button v-if="watchBig" type="button" class="watch-fs-exit" @click="toggleWatchBig(false)">✕ 縮小離開全螢幕</button>
+              <div v-if="watchOv" class="video-ov">
+                <div class="lt" :key="'w'+ovSlide.key+ovIdx">
+                  <div :class="['lt-tag', ovSlide.urgent ? 'urgent' : '']"><small>LIVE</small>{{ ovSlide.tag }}</div>
+                  <div class="lt-body"><div class="lt-title">{{ ovSlide.title }}</div><div class="lt-line">{{ ovSlide.line }}</div></div>
+                </div>
+                <div v-if="watchBig && st.live.overlayTicker!==false" class="ov-tick ticker" style="border-radius:10px"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <button type="button" class="btn btn-primary btn-sm" @click="toggleWatchBig(true)">⛶ 放大全螢幕看直播（含疊字）</button>
+              <button type="button" class="btn btn-sm" @click="watchOv=!watchOv">{{ watchOv ? '📺 疊字：顯示中（點此隱藏）' : '📺 疊字：已隱藏（點此顯示）' }}</button>
+              <a class="btn btn-sm" :href="st.live.url" target="_blank" rel="noopener">▶ 用 {{ st.live.platform }} 開啟</a>
+              <span class="small muted">🔊 點影片播放即有聲音；若聲音仍小請將手機／電腦音量調至最大</span>
+            </div>
+          </div>
           <div v-else class="sky" style="padding:28px 24px 50px">
             <div class="flex flex-wrap items-center gap-5">
               <div class="qr-box"><div class="qr-slot" data-size="170"></div></div>
@@ -3922,8 +3951,26 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div class="flex gap-2 flex-wrap"><button v-for="m in OV_MODES" :key="m.id" :class="['btn btn-sm', st.live.overlayModes.includes(m.id)?'btn-primary':'']" @click="toggleOvMode(m.id)">{{ st.live.overlayModes.includes(m.id) ? '✔ ' : '' }}{{ m.name }}</button></div>
           <label class="lbl mt-3">跑馬燈與臨時插播</label>
           <div class="flex gap-2 flex-wrap items-center"><button :class="['btn btn-sm', st.live.overlayTicker!==false ? 'btn-primary' : '']" @click="setLive('overlayTicker', st.live.overlayTicker===false)">{{ st.live.overlayTicker!==false ? '✔ 畫面最下方顯示跑馬燈' : '跑馬燈：關閉中（按一下打開）' }}</button><span class="small muted">臨時插播、緊急更正一定會優先跳出在字卡上。</span></div>
+          <div v-if="can('live') || can('flow')" class="card-flat mt-3" style="border:1.5px solid #C99A00;background:#FFFBEB">
+            <div class="font-bold small mb-1">📢 自訂跑馬燈／臨時插播文字（直播與看板同步顯示）</div>
+            <input class="inp" v-model.trim="tk.text" maxlength="80" placeholder="輸入要跑馬燈或插播的文字（例：六年級大隊接力即將開跑！）">
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <select class="inp" style="width:auto;min-height:38px;padding:4px 10px" v-model.number="tk.mins"><option :value="10">顯示 10 分鐘</option><option :value="30">顯示 30 分鐘</option><option :value="60">顯示 1 小時</option><option :value="0">手動下架前一直顯示</option></select>
+              <label class="small flex items-center gap-1" style="cursor:pointer"><input type="checkbox" v-model="tk.mc" style="width:18px;height:18px"> 同時跳上直播疊字大字卡（臨時插播）</label>
+            </div>
+            <div class="flex gap-2 flex-wrap mt-2">
+              <button type="button" class="btn btn-sm btn-primary" :disabled="!tk.text.trim()" @click="addTicker">送出上跑馬燈</button>
+            </div>
+            <div v-if="tickerMsgs.length" class="mt-2 pt-2" style="border-top:1px solid #FDE68A">
+              <div class="small muted mb-1">目前顯示中：</div>
+              <div v-for="m in tickerMsgs" :key="m.id" class="small flex items-center justify-between gap-2 py-1">
+                <span>📢 {{ m.text }} <span class="muted">({{ m.until ? '至 '+hhmmOf(m.until) : '常駐' }})</span></span>
+                <button type="button" class="btn btn-sm" style="min-height:28px;padding:2px 8px" @click="removeTicker(m)">下架</button>
+              </div>
+            </div>
+          </div>
           <button class="btn btn-primary mt-3" @click="go('overlay')">開啟全螢幕疊字畫面</button>
-          <p class="small muted mt-2">直播軟體 OBS 用「視窗擷取」加「色彩鍵（綠幕）」去背，就能疊上去。正式版會給一個專用網址，直接放進 OBS 的「瀏覽器來源」。</p>
+          <p class="small muted mt-2">「看直播」頁已自動將上方字卡疊在影片上（點「放大全螢幕看直播」會連同疊字一起放大）；若用電腦 OBS 直播也可開全螢幕疊字用綠幕去背。</p>
         </fold-card>
 
         <fold-card k="live-marks" :open="false">
@@ -4146,7 +4193,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204081500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204085000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5199,13 +5246,13 @@ createApp({
     const tkOpen = ref(false); const tk = reactive({ text:'', mins:30, mc:false });
     const tickerMsgs = computed(()=>(st.value.settings.ticker||[]).filter(m=>!m.until || m.until>nowTick.value));
     const hhmmOf = ts => hhmm(new Date(ts));
-    function addTicker(){ if(!need('flow')) return; const text=tk.text.trim(); if(!text) return;
+    function addTicker(){ if(!(can('flow') || can('live'))){ need('flow'); return; } const text=tk.text.trim(); if(!text) return;
       const list=(st.value.settings.ticker||[]).filter(m=>!m.until || m.until>Date.now());
       list.unshift({ id:'tk'+Date.now(), text, at:hhmm(), ts:Date.now(), until: tk.mins ? Date.now()+tk.mins*60000 : 0 });
       st.value.settings.ticker=list.slice(0,2);
       if(tk.mc) bc('insert', '大會報告：'+text);
-      log('跑馬燈公告：'+text); toast('已上跑馬燈'+(tk.mc?'，司儀台也收到了':'')); tk.text=''; tk.mc=false; }
-    function removeTicker(m){ if(!need('flow')) return; st.value.settings.ticker=(st.value.settings.ticker||[]).filter(x=>x.id!==m.id); log('跑馬燈公告下架：'+m.text); toast('已從跑馬燈移除'); }
+      log('跑馬燈公告：'+text); toast('已上跑馬燈'+(tk.mc?'，並同步跳上直播字卡與司儀台':'')); tk.text=''; tk.mc=false; }
+    function removeTicker(m){ if(!(can('flow') || can('live'))){ need('flow'); return; } st.value.settings.ticker=(st.value.settings.ticker||[]).filter(x=>x.id!==m.id); log('跑馬燈公告下架：'+m.text); toast('已從跑馬燈移除'); }
     /* ----- 節目單頁（家長、導師）：依年級亮起相關節目 ----- */
     const PG_GRADES = [{id:'all',name:'全部'},{id:'kg',name:'幼兒園・天使班'},{id:'1',name:'一年級'},{id:'2',name:'二年級'},{id:'3',name:'三年級'},{id:'4',name:'四年級'},{id:'5',name:'五年級'},{id:'6',name:'六年級'}];
     const pgGrade = ref((()=>{ try{ return localStorage.getItem(KEY+'-pggrade')||''; }catch(e){ return ''; } })());
@@ -6924,9 +6971,20 @@ createApp({
 
     /* ----- 直播 ----- */
     const liveUrlDraft = ref(''); const liveTitleDraft = ref(''); const markNote = ref('');
+    const watchOv = ref(true); const watchBig = ref(false);
+    function toggleWatchBig(on){
+      const next = typeof on==='boolean' ? on : !watchBig.value;
+      watchBig.value = next;
+      const el = document.getElementById('watchStage');
+      try{
+        if(next){ if(el && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(()=>{}); }
+        else { if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+      }catch(e){}
+    }
+    if(typeof document!=='undefined'){ document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && watchBig.value) watchBig.value=false; }); }
     function syncLiveDraft(){ liveUrlDraft.value=st.value.live.url; liveTitleDraft.value=st.value.live.title; }
     const canEmbed = canPrint; // 只有放在學校網址（不在預覽框）時才能內嵌影片
-    const embedUrl = computed(()=>{ const u=st.value.live.url||''; let m=u.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/); if(/youtu/.test(u) && m) return 'https://www.youtube.com/embed/'+m[1]+'?autoplay=1&mute=1';
+    const embedUrl = computed(()=>{ const u=st.value.live.url||''; let m=u.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/); if(/youtu/.test(u) && m) return 'https://www.youtube.com/embed/'+m[1]+'?rel=0&playsinline=1';
       if(/facebook\.com|fb\.watch/.test(u)) return 'https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(u)+'&show_text=false'; return ''; });
     function validUrl(u){ return /^https:\/\/[^\s<>"']+\.[^\s<>"']+$/.test(u||''); }
     function setLive(k,v){ if(!need('live')) return; st.value.live[k]=v; }
@@ -7431,7 +7489,7 @@ createApp({
       parseTimeSec, formatMinSec, isTimeEv, useTimeMode, penaltySec, effVal, normTimeInput, normPreMark, preMarkOf, announceLanes,
       SHORT, arOpen, homeroomDraft, homeroomRows, homeroomLogins, saveHomeroom, myHomeroom, onHrInput, cd, pad, insertOpen, openInsert, promptGroup, promptNext, scriptState, jumpScripts, ringLong, toggleRing, refOk, refChanged, confirmRef, needRef, doneTab, doneShown, restoreBc, scriptLib, scriptsOf, scriptGroups, nextScriptGroup, sf, editScript, saveScript, removeScript, moveScript, queueScript, sPaste, sParsed, importScripts, canBc, pushState, registerPush, testAllMyDevices, noNameGuests, setGuestName, gEdit, toggleGEdit, STATUS_FLOW, toneOf, toneRow, NOTICE_TPL, NOTICE_TO, mcNotify, ntText, ntTo, ntAlsoMc, noticeOpen, canReceive, myNotices, unreadNotices, isUnread, markRead, sendNoticeForm, withdrawNotice, notifySupported, notifyPerm, askNotify, testNotify, soundOn, voiceOn, toggleSound, toggleVoice, isIOS, isStandalone, UNIT_OPTS, CAT_NAME, evGroups, unitLabel, evForm, openEvForm, evFormPreview, saveEvForm, deleteEvGroup, evChecks, jumpCheck, jumpRow, showDoneTl, tlDoneN, tlPick, toggleTlEv, evWarnN, evInfoN, evCheckOpen, REPORT_TPL, PLACE_TPL, bcCat, useTpl, slotKey, nextSlot, previewing, isOpenR, canWithdrawR, canWithdrawB, withdrawReport, withdrawBc, printHere, shareHere, gate, canSee, homePage, fullResults, imSheetPlan, pn, maskName, maskOn, RES_GRADES, resGrade, resQ, resOpen, resHit, resultsShown, resRows, ICON, SDESC, VERB, RICON, SHARE_OPTS, ROLE_CATS, LOGO, logoOk, otherOpen, myWork, commonPages, otherGroups, otherCount, roleName, isPublicView, whoName, startCards, statusText, shareTarget, shareUrl, sharePage, moreEl, closeMore,
       drawer, navMode, navGroups, tabItems, pageObj, pageGroupName, PAGE_PERM, TASK_DESC, can, need, whoCan, canPrint, doPrint, arFull, AR_PUB_OPTS, arPubGrades, toggleArPub, arPubGradeText, arPubShown, PG_GRADES, pgGrade, progList, progLeave, shiftHM, flashLine, reportLine, TICKER_TPL, tkOpen, tk, tickerMsgs, hhmmOf, addTicker, removeTicker, canFixName, fixName, canFixCls, fixCls, fixPreMark, overdueTl, overdueSnoozed, snoozeOverdue, remindControl, setAutoFlow, ADHOC_TPL, adhocOpen, adhoc, useAdhocTpl, addAdhoc, tlRange, tlNo, mcScriptOf, prepScriptOf, nextMinsLeft, scheduledTl, mcProgOpen, applyProgram, newVersion, reloadApp, sheetOpt, sheetTitle, sheetPrintedAt, sheetDate, sheetGroups, sheetRows, sheetChamp, sheetChampSub, sheetStat, sheetBatchOf, isPub, undoTl, backTl, grandChamp, grandLabel, bbGrade, bbAllGrades, bbMaxPlace, bbRule, bbData, bbPrinting, bbPrintData, printBoard, downloadBoardXlsx, unarrive, undoBatch, downloadTemplate,
-      OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
+      OV_BG, OV_MODES, liveUrlDraft, liveTitleDraft, markNote, watchOv, watchBig, toggleWatchBig, validUrl, setLive, saveLive, startLive, endLive, addMark, toggleOvMode, liveShareText, marksText, ovIdx, ovSlide, ovBgStyle, ovPrevStyle,
       roleObj, myPages, navPages, myTasks, dateLabel, go, badge, kpi, ask, modalOk, clsLabel,
       ranked, top, fmtMark, standings, barW, classPts, classRank, preEvents, dayEvents, pickEvGroups, reviewEvents, publishedEvents, latestPublished, checkinEvents,
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
