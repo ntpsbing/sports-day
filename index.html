@@ -4205,7 +4205,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261204142000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261204151000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -7253,10 +7253,10 @@ createApp({
     const pend={}; // 這台裝置還沒送達雲端的筆數（同一筆在送出中時，不接受回音，避免蓋掉正在打的字）
     function sortArr(name){ const a=st.value[name], by={ events:(x,y)=>(x.order||0)-(y.order||0), timeline:(x,y)=>(x.time||'').localeCompare(y.time||''), broadcasts:(x,y)=>(x.ts||0)-(y.ts||0), logs:(x,y)=>(y.ts||0)-(x.ts||0), guests:(x,y)=>(x.ord||0)-(y.ord||0), batches:(x,y)=>String(x.id).localeCompare(String(y.id)) }; if(by[name]) a.sort(by[name]); }
     function applyRemote(fn){ applying=true; try{ fn(); } finally { nextTick(()=>{ applying=false; }); } }
-    let lastServer=Date.now();
+    let lastServer=Date.now(), pendingSince=0;
     function markNet(snap){ if(!snap.metadata.fromCache){ lastServer=Date.now(); fb.online=true; } }
-    setInterval(()=>{ if(!FORMAL) return; const off = (typeof navigator!=='undefined' && navigator.onLine===false) || (fb.pending>0 && Date.now()-lastServer>5000); fb.online=!off; },1000);
-    window.addEventListener('online', ()=>{ fb.online=true; }); window.addEventListener('offline', ()=>{ fb.online=false; });
+    setInterval(()=>{ if(!FORMAL) return; const stuck = fb.pending>0 && pendingSince>0 && (Date.now()-pendingSince>8000); const off = (typeof navigator!=='undefined' && navigator.onLine===false) || stuck; fb.online=!off; },1000);
+    window.addEventListener('offline', ()=>{ fb.online=false; });
     function checkReady(){ if(!fb.ready && fb.seen.events && fb.seen.meta && fb.seen.timeline) fb.ready=true; }
     /* 115.12.02 賽程調整（只做一次，由有「設定」權限的人開網頁時自動套用）：
        三年級男、女 60 公尺改到運動會當天比，排進「60、100公尺決賽」流程；四～六年級 60 公尺仍是會前賽
@@ -7329,12 +7329,12 @@ createApp({
           Promise.resolve().then(()=>fref('names',id).set({ m:r.map })).catch(e=>{ if(old) fullNames[id]=old; else delete fullNames[id]; toast('學生全名儲存失敗：'+((e&&e.code)||''),true); }); } }
       const data = ARR_COLS.includes(col) ? Object.assign({}, src, { id }) : (col==='allrun' ? arEnc(obj) : obj);
       const ser=canon(data), prev=remoteSer[col][id]; if(prev===ser) return;
-      remoteSer[col][id]=ser; const t0=performance.now(); fb.pending++; const pk=col+'/'+id; pend[pk]=(pend[pk]||0)+1;
+      remoteSer[col][id]=ser; const t0=performance.now(); if(fb.pending===0) pendingSince=Date.now(); fb.pending++; const pk=col+'/'+id; pend[pk]=(pend[pk]||0)+1;
       Promise.resolve().then(()=>fref(col,id).set(JSON.parse(JSON.stringify(data)))) // 資料格式錯誤會當場丟錯：包成 Promise，才會顯示錯誤、不會卡在「離線中」
         .then(()=>{ fb.latency=Math.round(performance.now()-t0); fb.lastAck=hhmmss(); lastServer=Date.now();
           if(!prev && ((col==='broadcasts' && data.type==='notice') || col==='reports')) pingPush(); })
         .catch(e=>{ remoteSer[col][id]=prev; revertLocal(col,id,prev); toast(e && e.code==='permission-denied' ? '沒有權限修改這項資料（目前身分：'+roleObj.value.name+'）' : '資料送出失敗：'+((e&&e.code)||''), true); })
-        .finally(()=>{ fb.pending=Math.max(0,fb.pending-1); pend[pk]=Math.max(0,(pend[pk]||1)-1); });
+        .finally(()=>{ fb.pending=Math.max(0,fb.pending-1); if(fb.pending===0) pendingSince=0; pend[pk]=Math.max(0,(pend[pk]||1)-1); });
     }
     /* 立即推播：新通知／通報一寫進資料庫，就叫 Apps Script 馬上寄 Email、送推播（不用等每分鐘的檢查）
        網址填在 config.js 的 PUSH_HOOK_URL；沒填就照舊每分鐘檢查 */
@@ -7388,6 +7388,21 @@ createApp({
     const devicesRecent = computed(()=>devicesSorted.value.filter(d=>isOnline(d) || (d.tsMs && nowTick.value-d.tsMs < 3600000)));
     function beat(){ if(!fdb || !fb.user) return; fref('devices',deviceId).set({ email:fb.email, role:role.value, roleName:roleObj.value.name, page:page.value, ts:firebase.firestore.FieldValue.serverTimestamp(), latency:fb.latency, pending:fb.pending, online:fb.online }).catch(()=>{}); }
     if(FORMAL) setInterval(beat,30000);
+    /* 切回分頁、解鎖螢幕、視窗聚焦或恢復網路時，立刻喚醒 Firestore 連線並補送心跳，避免停留久了卡在離線 */
+    let lastWake=0;
+    function wakeNet(){
+      if(!FORMAL) return;
+      const now=Date.now(); nowTick.value=now;
+      if(typeof navigator!=='undefined' && navigator.onLine===false){ fb.online=false; return; }
+      if(fb.pending===0) fb.online=true;
+      if(now-lastWake < 3000) return;
+      lastWake=now;
+      if(fdb){ try{ fdb.enableNetwork().catch(()=>{}); }catch(e){} }
+      if(fb.user) beat();
+    }
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) wakeNet(); });
+    window.addEventListener('focus', wakeNet);
+    window.addEventListener('online', wakeNet);
     async function loadRole(){
       const admins=(window.ADMIN_EMAILS||[]).map(x=>String(x).toLowerCase());
       if(!fb.user){ fb.admin=false; fb.role='public'; fb.myRoles=[]; role.value='public'; return; }
