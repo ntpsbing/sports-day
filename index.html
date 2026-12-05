@@ -1599,7 +1599,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <fold-card k="home-devices" :open="false" v-if="FORMAL && fb.user && (fb.admin || fb.myRoles.some(r=>['record','control'].includes(r)))">
             <template #title>📶 裝置連線</template>
             <template #sum><span class="sumchip ok">● {{ devicesOnline.length }} 台在線</span><span class="sumchip" v-if="devicesRecent.length-devicesOnline.length">{{ devicesRecent.length-devicesOnline.length }} 台剛離線</span></template>
-            <p class="small muted mb-2">每 30 秒回報一次；只列出 1 小時內有回報的裝置。</p>
+            <p class="small muted mb-2">每 5 分鐘回報一次；只列出 1 小時內有回報的裝置。</p>
             <div class="flex flex-col gap-2">
               <div v-for="d in devicesRecent" :key="d.id" class="card-flat small flex justify-between gap-2 items-center flex-wrap">
                 <div style="min-width:0"><b>{{ d.roleName || d.role }}</b>　<span class="muted" style="word-break:break-all">{{ d.email }}</span></div>
@@ -4209,7 +4209,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261205085500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261205091000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -7282,10 +7282,10 @@ createApp({
     /* 連線卡住自動重連：網路明明通（例：手機熱點、4G），但與資料庫的長連線被電信網路卡死、寫入一直送不出去時，
        把 Firestore 連線關掉再打開，強迫重新建立連線；未送出的操作會保留並自動補送 */
     let lastKick=0;
-    function kickNet(){ if(!fdb) return; const now=Date.now(); if(now-lastKick<8000) return; lastKick=now;
+    function kickNet(){ if(!fdb) return; const now=Date.now(); if(now-lastKick<60000) return; lastKick=now;
       try{ fdb.disableNetwork().then(()=>fdb.enableNetwork()).catch(()=>{ try{ fdb.enableNetwork().catch(()=>{}); }catch(e){} }); }catch(e){} }
     setInterval(()=>{ if(!FORMAL) return; const stuck = fb.pending>0 && pendingSince>0 && (Date.now()-pendingSince>8000); const netOff = typeof navigator!=='undefined' && navigator.onLine===false; const off = netOff || stuck; fb.online=!off;
-      if(!netOff && fb.pending>0 && pendingSince>0 && Date.now()-pendingSince>5000) kickNet(); },1000);
+      if(!netOff && fb.pending>0 && pendingSince>0 && Date.now()-pendingSince>20000) kickNet(); },1000);
     window.addEventListener('offline', ()=>{ fb.online=false; });
     function checkReady(){ if(!fb.ready && fb.seen.events && fb.seen.meta && fb.seen.timeline) fb.ready=true; }
     /* 115.12.02 賽程調整（只做一次，由有「設定」權限的人開網頁時自動套用）：
@@ -7412,12 +7412,13 @@ createApp({
       if(fb.user && (fb.admin || fb.myRoles.includes('control'))) fUnsubs.push(fdb.collection('roles').onSnapshot(s=>{ fb.roles=s.docs.map(d=>{ const x=d.data(); return { email:d.id, name:x.name||'', roles: Array.isArray(x.roles)&&x.roles.length ? x.roles : (x.role?[x.role]:[]) }; }); }, ()=>{}));
     }
     const nowTick=ref(Date.now()); setInterval(()=>{ nowTick.value=Date.now(); },10000);
-    function isOnline(d){ return d.tsMs && nowTick.value-d.tsMs < 75000; }
+    function isOnline(d){ return d.tsMs && nowTick.value-d.tsMs < 330000; }
     const devicesSorted = computed(()=>fb.devices.slice().sort((a,b)=>(isOnline(b)?1:0)-(isOnline(a)?1:0) || String(a.roleName||'').localeCompare(String(b.roleName||''))));
     const devicesOnline = computed(()=>fb.devices.filter(isOnline));
     const devicesRecent = computed(()=>devicesSorted.value.filter(d=>isOnline(d) || (d.tsMs && nowTick.value-d.tsMs < 3600000)));
-    function beat(){ if(!fdb || !fb.user) return; fref('devices',deviceId).set({ email:fb.email, role:role.value, roleName:roleObj.value.name, page:page.value, ts:firebase.firestore.FieldValue.serverTimestamp(), latency:fb.latency, pending:fb.pending, online:fb.online }).catch(()=>{}); }
-    if(FORMAL) setInterval(beat,30000);
+    let lastBeat=0;
+    function beat(){ if(!fdb || !fb.user) return; if(Date.now()-lastBeat<60000) return; lastBeat=Date.now(); fref('devices',deviceId).set({ email:fb.email, role:role.value, roleName:roleObj.value.name, page:page.value, ts:firebase.firestore.FieldValue.serverTimestamp(), latency:fb.latency, pending:fb.pending, online:fb.online }).catch(()=>{}); }
+    if(FORMAL) setInterval(beat,300000); // 省用量：每 5 分鐘回報一次連線狀態（原 30 秒）
     /* 切回分頁、解鎖螢幕、視窗聚焦或恢復網路時，立刻喚醒 Firestore 連線並補送心跳，避免停留久了卡在離線 */
     let lastWake=0;
     function wakeNet(){
