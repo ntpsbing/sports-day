@@ -4209,7 +4209,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261205091000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261205163000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4778,6 +4778,7 @@ createApp({
     const pg = id => PAGES.find(p=>p.id===id);
     /* 正式版：未登入只看公開頁；登入後看自己組別的頁面；系統管理員與總控看全部（一般紀錄組僅看審核公布與自身組別，避免畫面繁雜）。體驗版全部可看（方便試用） */
     function canSee(id){
+      if(id==='reports' && st.value.settings.ended) return false; // 活動結束：關閉現場通報
       if(id==='start') return !isPublicView.value; // 家長觀眾不需要首頁，直接看大會看板
       if(!FORMAL || PUBLIC_PAGES.includes(id)) return true;
       if(!fb.user) return false;
@@ -5675,7 +5676,7 @@ createApp({
     function mcQueueResult(ev){ if(!canBc.value){ toast('請用工作人員帳號登入才能加入播報',true); return; } bc('result', annText(ev)); toast('已將「'+ev.name+'」得獎名單加入待播報'); }
     /* ===== 通知老師：存在廣播資料裡（type:'notice'），依對象顯示在對方畫面上方 ===== */
     const ntText = ref(''), ntTo = ref('all'), ntAlsoMc = ref(false), noticeOpen = ref(false);
-    const canReceive = computed(()=>FORMAL ? !!fb.user : role.value!=='public');
+    const canReceive = computed(()=>!st.value.settings.ended && (FORMAL ? !!fb.user : role.value!=='public')); // 活動結束（settings.ended）後關閉通知與提醒
     const isStaffRole = r => r && !['teacher','public'].includes(r);
     // 能寫廣播稿的人（資料庫規則：工作人員才能寫），導師送通報時不顯示「請司儀廣播」
     const canBc = computed(()=>FORMAL ? !!fb.user && (fb.admin || (fb.myRoles||[]).some(isStaffRole)) : isStaffRole(role.value));
@@ -5695,7 +5696,7 @@ createApp({
     const tabId = (()=>{ try{ let t=sessionStorage.getItem(KEY+'-tab'); if(!t){ t='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem(KEY+'-tab',t); } return t; }catch(e){ return 't'+Math.random().toString(36).slice(2); } })();
     const sentByMe = n => n.byDev ? n.byDev===tabId : (FORMAL ? n.byEmail===fb.email : false);
     const isUnread = n => !readIds.value.includes(n.id) && (!sentByMe(n) || n.to==='me');
-    const unreadNotices = computed(()=>myNotices.value.filter(isUnread));
+    const unreadNotices = computed(()=>st.value.settings.ended ? [] : myNotices.value.filter(isUnread));
     function markRead(n){ if(!readIds.value.includes(n.id)) readIds.value=[...readIds.value, n.id].slice(-200); try{ localStorage.setItem(KEY+'-read', JSON.stringify(readIds.value)); }catch(e){} ackPush(n); }
     /* 按「知道了」→ 告訴手機推播（sw.js）這則已看到：瀏覽器關掉後的「再次提醒」不再響，並收掉通知列上的這則 */
     const pushTag = n => n.kind==='report' ? 'report:'+String(n.id).slice(3) : String(n.id);
@@ -5733,6 +5734,7 @@ createApp({
       }catch(e){}
     }
     async function showSysNotice(title, body, tag){
+      if(st.value.settings.ended) return false; // 活動結束不再跳系統通知
       if(!notifySupported || notifyPerm.value!=='granted') return false;
       const opts={ body, tag:tag||('n-'+Date.now()), icon:'icon-192.png', badge:'icon-192.png', vibrate:ringLong.value?VIB_LONG:VIB_2S, renotify:true, requireInteraction:true, silent:false, data:{ url:location.href.split('#')[0]+'#start' } };
       try{
@@ -7012,6 +7014,7 @@ createApp({
     const tickerText = computed(()=>{ const items=[], tl=st.value.timeline;
       const where = t => [t.unit, t.place].filter(Boolean).join('・');
       items.push('楠梓國小'+st.value.settings.title+'　活力躍動　魅力楠梓');
+      if(st.value.settings.ended) return items[0]; // 活動結束：跑馬燈只留大會名稱
       recordList.value.slice(0,3).forEach(r=>items.push('【🏆 破大會紀錄】賀！'+r.ev.name+' '+clsLabel(r.e.cls)+' '+pn(r.e.name)+' '+fmtMark(r.ev,r.e).replace('″',' 秒').replace(' m',' 公尺')+' 打破大會紀錄！'));
       tickerMsgs.value.slice(0,2).forEach(m=>items.push('【公告】'+m.text));
       if(nowTl.value) items.push('【現在進行】'+(nowTl.value.no?'第'+nowTl.value.no+'項 ':'')+nowTl.value.title+(where(nowTl.value)?'（'+where(nowTl.value)+'）':''));
