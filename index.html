@@ -4211,7 +4211,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261205174500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261205175000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -7064,7 +7064,7 @@ createApp({
         else { if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
       }catch(e){}
     }
-    if(typeof document!=='undefined'){ document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement){ if(watchBig.value) watchBig.value=false; boardMode.value=false; } }); // 離開全螢幕時一併恢復選單（投影模式按鈕已拿掉） }
+    if(typeof document!=='undefined'){ document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement){ if(watchBig.value) watchBig.value=false; boardMode.value=false; } }); }
     function syncLiveDraft(){ liveUrlDraft.value=st.value.live.url; liveTitleDraft.value=st.value.live.title; }
     const canEmbed = canPrint; // 只有放在學校網址（不在預覽框）時才能內嵌影片
     const embedUrl = computed(()=>{ const u=st.value.live.url||''; let m=u.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/); if(/youtu/.test(u) && m) return 'https://www.youtube.com/embed/'+m[1]+'?rel=0&playsinline=1';
