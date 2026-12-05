@@ -460,6 +460,9 @@ tr:hover .medal-svg, .pod:hover .medal-svg{ transform:translateY(-2px) rotate(-6
 .board.board-cd{ grid-template-areas:"tick tick" "head head" "now now" "latest latest" "award award" "stand stand"; }
 @media (max-width:900px){ .board{ grid-template-columns:1fr; grid-template-areas:"tick" "head" "now" "latest" "award" "stand"; padding:16px 14px 40px; } }
 @media (max-width:900px){ .board.board-cd{ grid-template-areas:"tick" "head" "now" "latest" "award" "stand"; } }
+/* 活動結束：拿掉「正在進行」，最新成績公布佔滿整排 */
+.board.board-ended{ grid-template-areas:"tick tick" "head head" "latest latest" "award award" "stand stand"; }
+@media (max-width:900px){ .board.board-ended{ grid-template-areas:"tick" "head" "latest" "award" "stand"; } }
 .glass{ background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:16px; padding:16px; min-width:0; }
 .whitecard{ background:#fff; color:#0E2132; border-radius:16px; padding:16px; min-width:0; }
 .b-label{ font-size:15px; letter-spacing:.12em; font-weight:700; opacity:.85; }
@@ -1719,7 +1722,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <button class="btn btn-sm" @click="fullscreen">全螢幕</button>
       </div>
       <div class="sky">
-        <div :class="['board', { 'board-cd': cd }]">
+        <div :class="['board', { 'board-cd': cd, 'board-ended': st.settings.ended && !cd }]">
           <div class="b-tick">
             <div class="ticker" aria-live="polite"><span :style="{ animationDuration: Math.max(28, Math.round(tickerText.length*0.32))+'s', '--tkd': Math.max(28, Math.round(tickerText.length*0.32))+'s' }">{{ tickerText }}</span></div>
             <div v-if="flashLine && st.live.overlayFlash!==false" :class="['b-flash', flashLine.urgent ? 'urgent' : '']" role="status">{{ flashLine.icon }} <b>{{ flashLine.label }}</b>　{{ flashLine.text }}<span class="b-flash-at">{{ flashLine.at }}</span></div>
@@ -1747,7 +1750,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             </div>
             <div class="mt-3" style="font-size:clamp(18px,2vw,28px);font-weight:700">{{ cd.when }} 開幕・歡迎家長蒞臨加油！</div>
           </div>
-          <div class="b-now glass" v-else>
+          <div class="b-now glass" v-else-if="!st.settings.ended">
             <div class="b-label">正在進行</div>
             <div class="b-big mt-1">{{ nowTl ? nowTl.title : '尚未開始' }}</div>
             <div class="mt-4 b-label">下一個項目</div>
@@ -4209,7 +4212,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261205170000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261205173000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
