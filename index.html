@@ -324,7 +324,9 @@ label.lbl{ display:block; font-size:16px; font-weight:700; color:var(--ink2); ma
 .sc-grade{ flex:1 1 110px; max-width:200px; min-height:60px; border-radius:12px; border:2px solid var(--line); background:var(--surface); font-size:20px; font-weight:800; color:var(--ink); }
 .sc-grade:hover{ border-color:var(--brand); }
 .sc-grade.on{ background:var(--brand); border-color:var(--brand); color:var(--brand-ink); }
-.sc-row{ display:grid; grid-template-columns:150px minmax(0,1fr); align-items:center; gap:12px; padding:8px 0; border-top:1px solid var(--line); font-size:18px; }
+.sc-secs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:20px 28px; align-items:start; }
+.sc-sec h3{ font-size:20px; font-weight:800; color:var(--brand); margin:0 0 8px; }
+.sc-row{ display:grid; grid-template-columns:158px minmax(0,1fr); align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:18px; }
 .sc-opts{ display:grid; grid-template-columns:repeat(2,minmax(0,220px)); gap:10px; }
 .sc-opts .ev-tile{ min-height:56px; flex-direction:row; align-items:center; flex-wrap:wrap; }
 @media (max-width:560px){ .sc-row{ grid-template-columns:1fr; gap:6px; } .sc-opts{ grid-template-columns:1fr 1fr; } .seg.sc-tabs{ width:100%; display:grid; grid-template-columns:1fr 1fr; } .seg.sc-tabs button{ padding:0 4px; font-size:15px; white-space:nowrap; } }
@@ -2175,13 +2177,15 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <div class="sc-grades" role="group" aria-label="選擇年級">
             <button v-for="g in scGrades" :key="g" type="button" :class="['sc-grade',{on:scGrade===g}]" :aria-pressed="scGrade===g" @click="scGrade=g">{{ g ? ZH[g]+'年級' : '其他' }}</button>
           </div>
-          <div v-if="scGrade!==null" class="mt-4 fade-up" :key="'g'+scGrade">
-            <div class="lbl">哪個項目？</div>
-            <div v-for="row in scPickRows" :key="row.base" class="sc-row">
+          <div v-if="scGrade!==null" class="mt-4 fade-up sc-secs" :key="'g'+scGrade">
+            <div v-for="sec in scPickSecs" :key="sec.label" class="sc-sec">
+            <h3>{{ sec.label }}</h3>
+            <div v-for="row in sec.rows" :key="row.base" class="sc-row">
               <b>{{ row.base }}</b>
               <div class="sc-opts">
                 <button v-for="x in row.list" :key="x.e.id" type="button" :class="['ev-tile','t-'+scTile(x.e).k]" @click="pickSc(x.e)" :aria-label="x.e.name+'，'+scTile(x.e).t"><b>{{ x.t }}</b><span class="ev-st"><i></i>{{ scTile(x.e).t }}</span></button>
               </div>
+            </div>
             </div>
           </div>
       </div>
@@ -4238,7 +4242,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223220000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261223223000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5636,7 +5640,9 @@ createApp({
     const scGrades = computed(()=>[...new Set(st.value.events.map(e=>+e.grade||0))].sort((a,b)=>(a||99)-(b||99)));
     const scPickRows = computed(()=>{ const m=new Map(); st.value.events.filter(e=>(+e.grade||0)===scGrade.value).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(e=>{ if(!m.has(e.base)) m.set(e.base,[]); m.get(e.base).push(e); });
       const gt=e=>e.gender==='男'?'男生':e.gender==='女'?'女生':'全部', go_=e=>e.gender==='男'?0:e.gender==='女'?1:2;
-      return [...m].map(([base,l])=>{ const dup=new Set(l.map(e=>e.gender)).size<l.length; return { base, list:l.slice().sort((a,b)=>go_(a)-go_(b)).map(e=>({ e, t:dup ? e.name : gt(e) })) }; }); });
+      return [...m].map(([base,l])=>{ const dup=new Set(l.map(e=>e.gender)).size<l.length; return { base, team:!!l[0].team, list:l.slice().sort((a,b)=>go_(a)-go_(b)).map(e=>({ e, t:dup ? e.name : gt(e) })) }; }); });
+    /* 分成個人賽、團體賽兩區；沒有項目的那一區不顯示 */
+    const scPickSecs = computed(()=>[{ label:'個人賽', rows:scPickRows.value.filter(x=>!x.team) }, { label:'團體賽', rows:scPickRows.value.filter(x=>x.team) }].filter(x=>x.rows.length));
     function scTile(e){ if(isPub(e)) return { k:'pub', t:'已公布' }; if(e.status==='review') return { k:'rev', t:'待確認' };
       const n=(e.entries||[]).length; if(!n) return { k:'none', t:'還沒有名單' };
       const d=e.entries.filter(x=>!needsMark(e,x)).length; return d ? { k:'part', t:'已填 '+d+'／'+n } : { k:'none', t:'未輸入' }; }
@@ -7667,7 +7673,7 @@ createApp({
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
       tlTime, startTl, finishTl, delay,
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
-      scEvId, scEv, scGrade, scGrades, scPickRows, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
+      scEvId, scEv, scGrade, scGrades, scPickSecs, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
       rvTab, rvNote, publish, sendBack, askReopen,
       mcText, doneBc, addInsert, bcStyle, mcPrepTab, mcAwardScope, mcLaneEvents, mcAwardEvents, mcAwardReviewCount, mcAwardPubCount, mcLaneCopy, mcQueueLane, mcQueueResult, sortEntries, annText,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
