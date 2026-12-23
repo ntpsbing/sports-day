@@ -340,8 +340,11 @@ label.lbl{ display:block; font-size:16px; font-weight:700; color:var(--ink2); ma
 .pub-list{ width:100%; border-collapse:collapse; font-size:17px; color:#172033; } .pub-list th{ text-align:left; font-size:15px; color:#46536A; padding:8px 6px; border-bottom:2px solid var(--g-line); white-space:nowrap; } .pub-list td{ padding:8px 6px; border-bottom:1px solid #DDE3EC; } .pub-list .r{ text-align:right; } .pub-list tr.win td{ font-weight:700; background:var(--g-bg); } .pub-note{ font-size:14px; font-weight:400; color:#46536A; }
 .pub-row small{ display:block; font-size:14px; color:#46536A; } .pub-first{ font-weight:700; }
 .g-tag{ color:var(--g-ink); font-size:20px; font-weight:800; }
+.sc-back{ position:sticky; top:calc(var(--topbar-h, 72px) + 16px); z-index:20; display:flex; align-items:center; gap:10px 14px; margin-bottom:12px; padding:10px 12px; background:var(--surface); border:2px solid var(--brand); border-radius:14px; box-shadow:0 6px 18px rgba(20,40,80,.18); }
+.sc-back-btn{ min-height:48px; font-size:18px; white-space:nowrap; } .sc-back-name{ font-size:18px; font-weight:800; min-width:0; } .sc-sibs{ display:flex; gap:8px; margin-left:auto; }
+.sc-sib{ min-height:48px; padding:0 16px; border-radius:12px; border:2px solid var(--g-line); background:var(--g-bg); color:var(--g-ink); font-size:18px; font-weight:800; white-space:nowrap; } .sc-sib.on{ background:var(--g-ink); border-color:var(--g-ink); color:#fff; }
 .g-card{ border-top:8px solid var(--g-line); } .g-card h2{ color:var(--g-ink); }
-@media (max-width:560px){ .sc-opts{ padding:10px; gap:8px; } .pub-row{ grid-template-columns:48px minmax(0,1fr) auto; } .pub-first{ grid-column:2 / -1; } .pub-ts{ grid-column:2 / -1; } .pub-btns{ grid-column:1 / -1; } .pub-btns .btn{ flex:1; } .pub-full{ padding:4px 6px 10px; } .pub-list{ font-size:16px; } .seg.sc-tabs{ width:100%; display:grid; grid-template-columns:1fr 1fr; } .seg.sc-tabs button{ padding:0 4px; font-size:15px; white-space:nowrap; } }
+@media (max-width:560px){ .sc-back{ gap:8px; padding:8px; } .sc-back-name{ display:none; } .sc-back-btn{ font-size:16px; padding:0 12px; } .sc-sib{ padding:0 12px; font-size:16px; } .sc-opts{ padding:10px; gap:8px; } .pub-row{ grid-template-columns:48px minmax(0,1fr) auto; } .pub-first{ grid-column:2 / -1; } .pub-ts{ grid-column:2 / -1; } .pub-btns{ grid-column:1 / -1; } .pub-btns .btn{ flex:1; } .pub-full{ padding:4px 6px 10px; } .pub-list{ font-size:16px; } .seg.sc-tabs{ width:100%; display:grid; grid-template-columns:1fr 1fr; } .seg.sc-tabs button{ padding:0 4px; font-size:15px; white-space:nowrap; } }
 .add-row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px; border-radius:var(--r); background:var(--surface2); }
 .add-row .inp{ flex:1 1 140px; width:auto; min-width:0; max-width:240px; }
 .roletabs{ display:flex; flex-wrap:wrap; gap:8px; }
@@ -2184,7 +2187,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <button v-if="!refOk(scEv)" class="btn btn-ok btn-big" @click="confirmRef(scEv)">✔ 裁判確認無誤</button>
       </div>
       <!-- 選項目：先選年級，才出現項目；選好後收成一行，只留那一項的名單 -->
-      <div v-if="!scEv" class="card mb-4" id="scPick">
+      <div v-if="!scEv" class="card mb-4" id="scPick" style="scroll-margin-top:calc(var(--topbar-h, 72px) + 12px)">
           <div class="lbl">要輸入哪個年級？</div>
           <div class="sc-grades" role="group" aria-label="選擇年級">
             <button v-for="g in scGrades" :key="g" type="button" :class="['sc-grade',{on:scGrade===g}]" :aria-pressed="scGrade===g" @click="scGrade=g">{{ g ? ZH[g]+'年級' : '其他' }}</button>
@@ -2205,14 +2208,21 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         <div style="min-width:0"><b>成績很多？用 Excel 範本一次匯入</b><div class="small muted">會前賽成績可先在範本填好（有下拉選單），再到「匯入成績名單」貼上，系統會逐列檢查。</div></div>
         <div class="flex gap-2 flex-wrap"><button class="btn btn-sm" @click="downloadTemplate">下載成績登錄範本</button><button class="btn btn-sm btn-primary" @click="go('import')">前往匯入</button></div>
       </div>
-      <div v-if="scEv" :class="['card','g-card',gCls(scEv)]" id="scCard" style="scroll-margin-top:90px">
+      <div v-if="scEv" class="sc-back no-print" role="group" aria-label="換項目">
+        <button type="button" class="btn btn-primary sc-back-btn" @click="backPick">← 回到選項目</button>
+        <span class="sc-back-name">{{ scEv.grade ? ZH[scEv.grade]+'年級 ' : '' }}{{ scEv.base }}</span>
+        <div v-if="scSibs.length>1" class="sc-sibs">
+          <button v-for="x in scSibs" :key="x.e.id" type="button" :class="['sc-sib',gCls(x.e),{on:x.e.id===scEv.id}]" :aria-pressed="x.e.id===scEv.id" @click="pickSc(x.e)">{{ x.t }}</button>
+        </div>
+      </div>
+      <div v-if="scEv" :class="['card','g-card',gCls(scEv)]" id="scCard" style="scroll-margin-top:calc(var(--topbar-h, 72px) + 98px)">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <h2 class="h-sec">{{ scEv.name }}</h2>
             <div v-if="recOf(scEv)" class="small" style="margin:2px 0 4px;color:#B45309;font-weight:700">🏆 {{ isAutoRecOn() ? '大會紀錄' : '參考大會紀錄' }}：{{ recText(scEv) }}<span v-if="recOf(scEv).note" class="muted" style="font-weight:400">　（{{ recOf(scEv).note }}）</span><span v-if="isAutoRecOn()">　比這個{{ scEv.better==='high' ? '遠' : '快' }}的最佳成績會自動勾「破紀錄」</span><span v-else class="muted" style="font-weight:400">　（目前暫停自動標記，確認完畢請至「歷屆紀錄」啟用）</span></div>
             <div class="small muted">{{ scEv.cat==='relay' ? '輸入時間（手機用純數字鍵盤打「1.10.36」「5.32.45」或「1:10.36」「70.36」都會自動換算）；踩線請直接勾「違規」（自動 +5 秒，可改秒數）並填備註；未出賽／未完賽才勾「棄權」' : scEv.better==='place' ? '直接輸入名次（1、2、3…）' : scEv.better==='low' ? '輸入秒數，例如 9.84（越少越好）' : scEv.cat==='field' ? '可填第一次／第二次／第三次（數字、X 犯規、O 免跳），系統自動帶出最佳成績（越遠越好）' : scEv.unit==='公尺' ? '輸入公尺，例如 3.45（越遠越好）' : '輸入'+scEv.unit+'數，例如 120（越多越好）' }}・取前 {{ scEv.awardTop }} 名</div>
           </div>
-          <div class="flex items-center gap-2"><span :class="['chip','st-'+scEv.status]">{{ STATUS[scEv.status] }}</span><button type="button" class="btn" @click="scEvId=''">換項目</button></div>
+          <span :class="['chip','st-'+scEv.status]">{{ STATUS[scEv.status] }}</span>
         </div>
         <div class="note mb-3 flex flex-wrap items-center justify-between gap-3" v-if="isLocked(scEv)">
           <div style="flex:1 1 260px">這個項目已經公布，成績先鎖住，避免誤改。姓名、班級打錯可以直接改；要改<b>成績或增減名單</b>，請按「修改這份成績」。</div>
@@ -4277,7 +4287,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223234500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261223235500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4514,7 +4524,7 @@ const HELP = {
   board:['每一組都能從左側選單（手機在底部列）點「大會看板」看到即時畫面；在自己的工作頁也可以按右下角「即時動態」看重點。','這頁是投影到司令台大螢幕或電視用的，按「投影模式」可隱藏選單。','成績一公布就會出現在「最新成績公布」，每 8 秒輪播。','積分排行依「積分與設定」的規則即時計算。'],
   teacher:['先選「我的班級」，系統會記住。','四～六年級導師可點「🏃‍♂️ 4×100 選手名單」填寫男女各 4 棒（與 1～2 位候補），自動連動檢錄處、查詢成績與獎狀套印。','可以查看本班當天出賽與檢錄狀態、本班得獎名單。','全員賽跑結束後，填每組前三名並送出，就不用再交紙本。'],
   checkin:['選擇比賽項目，按「開始檢錄」，司儀台會自動出現檢錄廣播稿。','有道次與衣服顏色的項目（例如 4×100 公尺接力），會自動依第 1～6 道排序並用色條標記，並直接顯示導師填報的各班棒次與候補選手。','每班（每位選手）按「到」或「缺」；有人沒到按「呼叫第二次檢錄」，人齊了按「檢錄完成」。'],
-  score:['先選年級，再選項目，就會出現那一項的名單和成績；要換別項按「換項目」。已公布的要改，按「修改這份成績」。','名單可以手動改：「改姓名」「改班級」「加入名單」「拿掉」，匯入的也能改。','在成績欄輸入秒數或公尺，右邊「即時名次」會自動排好。','跳遠、擲遠等田賽項目多了「第一次／第二次／第三次」三格，填數字、X（犯規）或 O（免跳），系統會自動帶出最佳成績，審核頁也會顯示三次原始紀錄。','沒跑完或犯規的勾「棄權/犯規」；輸入完按最下面的按鈕，確認後才會公布。'],
+  score:['先選年級，再選項目，就會出現那一項的名單和成績；要換別項按上方的「回到選項目」。已公布的要改，按「修改這份成績」。','名單可以手動改：「改姓名」「改班級」「加入名單」「拿掉」，匯入的也能改。','在成績欄輸入秒數或公尺，右邊「即時名次」會自動排好。','跳遠、擲遠等田賽項目多了「第一次／第二次／第三次」三格，填數字、X（犯規）或 O（免跳），系統會自動帶出最佳成績，審核頁也會顯示三次原始紀錄。','沒跑完或犯規的勾「棄權/犯規」；輸入完按最下面的按鈕，確認後才會公布。'],
   review:['只是學生姓名打錯：到「輸入成績」選該項目，按姓名旁「✏️ 改姓名」即可，不用退回。','檢查前幾名是否正確，沒問題按「公布成績」。','有疑問就寫原因按「退回修改」，裁判會看到原因。','已公布的成績會鎖定，要改必須按「修改成績」並寫原因，系統會留下紀錄。'],
   mc:['最上面「節目單提示」：左邊是現在要唸的稿子，右邊是下一個節目的預告；變成橘色代表快到了。','總控忘記按開始時，畫面上方會跳出橘色條，按「通知總控」就好。','各組的消息會自動變成播報稿，最上面藍框是下一則。','唸完按「已播報」，就不會重唸或漏唸。','臨時有事可用「臨時插播」，常用句子按一下就帶入。'],
   guests:['來賓、家長會、校內頒獎人都在這裡報到；來賓報到後司儀台會自動出現介紹稿。','有人臨時不能來就按「無法出席」，他負責的頒獎梯次會自動改由備援頒獎人。','臨時來的來賓或代表頒獎的老師，可在下方新增。'],
@@ -5687,6 +5697,9 @@ createApp({
     function scTile(e){ if(isPub(e)) return { k:'pub', t:'已公布' }; if(e.status==='review') return { k:'rev', t:'待確認' };
       const n=(e.entries||[]).length; if(!n) return { k:'none', t:'還沒有名單' };
       const d=e.entries.filter(x=>!needsMark(e,x)).length; return d ? { k:'part', t:'已填 '+d+'／'+n } : { k:'none', t:'未輸入' }; }
+    /* 同一個項目的男生、女生，可直接切換 */
+    const scSibs = computed(()=>{ const e=scEv.value; if(!e) return []; const row=pickRowsOf(+e.grade||0).find(x=>x.base===e.base); return row ? row.list : []; });
+    function backPick(){ scEvId.value=''; nextTick(()=>{ const el=document.getElementById('scPick'); if(el) el.scrollIntoView({ block:'start' }); }); }
     function pickSc(e){ scEvId.value=e.id; addForm.cls=''; addForm.name=''; nextTick(()=>{ const el=document.getElementById('scCard'); if(el) el.scrollIntoView({ block:'start' }); }); }
     watch(scEvId, id=>{ const e=st.value.events.find(x=>x.id===id); if(e) scGrade.value=+e.grade||0; });
     /* 手動增減名單（匯入的也可以改）：還沒公布的項目才能增減；已公布的先按「修改這份成績」 */
@@ -7714,7 +7727,7 @@ createApp({
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
       tlTime, startTl, finishTl, delay,
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
-      scEvId, scEv, scGrade, scGrades, scPickSecs, pubGrade, pubSecs, pubOpen, gCls, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
+      scEvId, scEv, scGrade, scGrades, scPickSecs, scSibs, backPick, pubGrade, pubSecs, pubOpen, gCls, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
       rvTab, rvNote, publish, sendBack, askReopen,
       mcText, doneBc, addInsert, bcStyle, mcPrepTab, mcAwardScope, mcLaneEvents, mcAwardEvents, mcAwardReviewCount, mcAwardPubCount, mcLaneCopy, mcQueueLane, mcQueueResult, sortEntries, annText,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
