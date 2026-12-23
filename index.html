@@ -334,12 +334,14 @@ label.lbl{ display:block; font-size:16px; font-weight:700; color:var(--ink2); ma
 .sc-opts .ev-tile{ min-height:60px; flex-direction:row; align-items:center; flex-wrap:wrap; background:var(--g-bg); border-color:var(--g-line); }
 .sc-opts .ev-tile > b{ font-size:20px; color:var(--g-ink); } .sc-opts .ev-tile:hover{ border-color:var(--g-ink); }
 .sc-opts .ev-st{ background:#fff; border-radius:999px; padding:3px 10px; }
-.pub-row{ display:grid; grid-template-columns:64px minmax(0,1fr) auto auto; align-items:center; gap:8px 14px; padding:9px 12px; background:var(--g-bg); color:#172033; font-size:17px; }
-.pub-row + .pub-row{ border-top:2px solid #fff; }
+.pub-row{ display:grid; grid-template-columns:64px minmax(0,1fr) 110px auto; align-items:center; gap:8px 14px; padding:9px 12px; background:var(--g-bg); color:#172033; font-size:17px; }
+.pub-row{ cursor:pointer; } .pub-row ~ .pub-row{ border-top:2px solid #fff; } .pub-btns{ display:flex; gap:8px; }
+.pub-full{ background:#fff; border-left:8px solid var(--g-line); padding:4px 12px 12px; }
+.pub-list{ width:100%; border-collapse:collapse; font-size:17px; color:#172033; } .pub-list th{ text-align:left; font-size:15px; color:#46536A; padding:8px 6px; border-bottom:2px solid var(--g-line); white-space:nowrap; } .pub-list td{ padding:8px 6px; border-bottom:1px solid #DDE3EC; } .pub-list .r{ text-align:right; } .pub-list tr.win td{ font-weight:700; background:var(--g-bg); } .pub-note{ font-size:14px; font-weight:400; color:#46536A; }
 .pub-row small{ display:block; font-size:14px; color:#46536A; } .pub-first{ font-weight:700; }
 .g-tag{ color:var(--g-ink); font-size:20px; font-weight:800; }
 .g-card{ border-top:8px solid var(--g-line); } .g-card h2{ color:var(--g-ink); }
-@media (max-width:560px){ .sc-opts{ padding:10px; gap:8px; } .pub-row{ grid-template-columns:48px minmax(0,1fr) auto; } .pub-first{ grid-column:2 / -1; } .pub-ts{ grid-column:2; grid-row:2; } .pub-row .btn{ grid-column:3; grid-row:2; } .seg.sc-tabs{ width:100%; display:grid; grid-template-columns:1fr 1fr; } .seg.sc-tabs button{ padding:0 4px; font-size:15px; white-space:nowrap; } }
+@media (max-width:560px){ .sc-opts{ padding:10px; gap:8px; } .pub-row{ grid-template-columns:48px minmax(0,1fr) auto; } .pub-first{ grid-column:2 / -1; } .pub-ts{ grid-column:2 / -1; } .pub-btns{ grid-column:1 / -1; } .pub-btns .btn{ flex:1; } .pub-full{ padding:4px 6px 10px; } .pub-list{ font-size:16px; } .seg.sc-tabs{ width:100%; display:grid; grid-template-columns:1fr 1fr; } .seg.sc-tabs button{ padding:0 4px; font-size:15px; white-space:nowrap; } }
 .add-row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px; border-radius:var(--r); background:var(--surface2); }
 .add-row .inp{ flex:1 1 140px; width:auto; min-width:0; max-width:240px; }
 .roletabs{ display:flex; flex-wrap:wrap; gap:8px; }
@@ -2331,12 +2333,28 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <h3>{{ sec.label }}（{{ sec.n }}）</h3>
             <div v-for="row in sec.rows" :key="row.base" class="sc-item">
               <div class="sc-item-h">{{ row.base }}</div>
-              <div v-for="x in row.list" :key="x.e.id" :class="['pub-row',gCls(x.e)]">
+              <template v-for="x in row.list" :key="x.e.id">
+              <div :class="['pub-row',gCls(x.e)]" @click="pubOpen[x.e.id]=!pubOpen[x.e.id]">
                 <b class="g-tag">{{ x.t }}</b>
                 <span class="pub-first"><small>第一名</small>{{ top(x.e,1) ? clsLabel(top(x.e,1).e.cls)+' '+(top(x.e,1).e.name||'') : '—' }}</span>
                 <span class="pub-ts"><small>公布時間</small>{{ x.e.publishedAt || '—' }}</span>
-                <button class="btn btn-sm" :aria-label="'修改'+x.e.name+'的成績'" @click="askReopen(x.e)">修改成績</button>
+                <div class="pub-btns">
+                  <button class="btn btn-sm btn-primary" :aria-expanded="!!pubOpen[x.e.id]" :aria-label="(pubOpen[x.e.id] ? '收起' : '看')+x.e.name+'的全部成績'" @click.stop="pubOpen[x.e.id]=!pubOpen[x.e.id]">{{ pubOpen[x.e.id] ? '收起 ▲' : '看全部 '+x.e.entries.length+(x.e.team ? ' 班' : ' 人')+' ▼' }}</button>
+                  <button class="btn btn-sm" :aria-label="'修改'+x.e.name+'的成績'" @click.stop="askReopen(x.e)">修改成績</button>
+                </div>
               </div>
+              <div v-if="pubOpen[x.e.id]" :class="['pub-full',gCls(x.e)]">
+                <table class="pub-list">
+                  <thead><tr><th>名次</th><th>班級</th><th v-if="!x.e.team">姓名</th><th class="r">成績</th></tr></thead>
+                  <tbody><tr v-for="y in ranked(x.e)" :key="y.e.id" :class="{win:y.place && y.place<=x.e.awardTop}">
+                    <td class="num">{{ y.place || '—' }}</td>
+                    <td>{{ clsLabel(y.e.cls) }}</td>
+                    <td v-if="!x.e.team">{{ y.e.name || '—' }}</td>
+                    <td class="r num">{{ fmtMark(x.e,y.e) || (y.place ? '第 '+y.place+' 名' : '—') }}<div v-if="y.e.note" class="pub-note">備註：{{ y.e.note }}</div></td>
+                  </tr></tbody>
+                </table>
+              </div>
+              </template>
             </div>
           </div>
         </div>
@@ -4259,7 +4277,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223233000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261223234500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5662,6 +5680,7 @@ createApp({
     /* 已公布：跟輸入成績同一套順序（年級→個人賽、團體賽→項目→男、女），不照公布時間 */
     const pubGrade = computed(()=> scGrade.value!==null ? scGrade.value : scGrades.value[0]);
     const pubSecs = computed(()=>{ const rows=pickRowsOf(pubGrade.value).map(x=>({ ...x, list:x.list.filter(y=>isPub(y.e)) })).filter(x=>x.list.length), sec=(label,t)=>{ const l=rows.filter(x=>x.team===t); return { label, rows:l, n:l.reduce((n,x)=>n+x.list.length,0) }; }; return [sec('個人賽',false), sec('團體賽',true)].filter(x=>x.n); });
+    const pubOpen = reactive({}); // 已公布：哪幾項點開看全部名次
     const gCls = e=> e.gender==='男' ? 'g-m' : e.gender==='女' ? 'g-f' : 'g-x'; // 男生藍、女生粉、混合紫；一定同時有文字，不只靠顏色
     /* 分成個人賽、團體賽兩區；沒有項目的那一區不顯示 */
     const scPickSecs = computed(()=>[{ label:'個人賽', rows:scPickRows.value.filter(x=>!x.team) }, { label:'團體賽', rows:scPickRows.value.filter(x=>x.team) }].filter(x=>x.rows.length));
@@ -7695,7 +7714,7 @@ createApp({
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
       tlTime, startTl, finishTl, delay,
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
-      scEvId, scEv, scGrade, scGrades, scPickSecs, pubGrade, pubSecs, gCls, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
+      scEvId, scEv, scGrade, scGrades, scPickSecs, pubGrade, pubSecs, pubOpen, gCls, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
       rvTab, rvNote, publish, sendBack, askReopen,
       mcText, doneBc, addInsert, bcStyle, mcPrepTab, mcAwardScope, mcLaneEvents, mcAwardEvents, mcAwardReviewCount, mcAwardPubCount, mcLaneCopy, mcQueueLane, mcQueueResult, sortEntries, annText,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
