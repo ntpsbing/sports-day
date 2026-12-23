@@ -326,6 +326,7 @@ label.lbl{ display:block; font-size:16px; font-weight:700; color:var(--ink2); ma
 .sc-grade.on{ background:var(--brand); border-color:var(--brand); color:var(--brand-ink); }
 .sc-secs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:20px 28px; align-items:start; }
 .sc-sec h3{ font-size:20px; font-weight:800; color:var(--brand); margin:0 0 8px; }
+.pub-tbl{ table-layout:fixed; } .pub-tbl th:nth-child(1){ width:34%; } .pub-tbl th:nth-child(2){ width:28%; } .pub-tbl th:nth-child(3){ width:19%; }
 .sc-row{ display:grid; grid-template-columns:158px minmax(0,1fr); align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:18px; }
 .sc-opts{ display:grid; grid-template-columns:repeat(2,minmax(0,220px)); gap:10px; }
 .sc-opts .ev-tile{ min-height:56px; flex-direction:row; align-items:center; flex-wrap:wrap; }
@@ -2311,17 +2312,26 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
         </div>
       </div>
       <div v-else>
-        <div class="tblwrap card">
-          <table class="tbl cards">
-            <thead><tr><th>項目</th><th>第一名</th><th>狀態</th><th>公布時間</th><th></th></tr></thead>
-            <tbody><tr v-for="e in publishedEvents" :key="e.id">
-              <td data-label="項目" class="font-bold">{{ e.name }}</td>
-              <td data-label="第一名">{{ top(e,1) ? clsLabel(top(e,1).e.cls)+' '+(top(e,1).e.name||'') : '—' }}</td>
-              <td data-label="狀態"><span :class="['chip','st-'+e.status]">{{ STATUS[e.status] }}</span></td>
-              <td data-label="公布時間" class="num">{{ e.publishedAt || '—' }}</td>
-              <td data-label="修改"><button class="btn btn-sm" @click="askReopen(e)">修改成績</button></td>
-            </tr></tbody>
-          </table>
+        <div class="card">
+          <div class="lbl">要看哪個年級？</div>
+          <div class="sc-grades" role="group" aria-label="選擇年級">
+            <button v-for="g in scGrades" :key="g" type="button" :class="['sc-grade',{on:pubGrade===g}]" :aria-pressed="pubGrade===g" @click="scGrade=g">{{ g ? ZH[g]+'年級' : '其他' }}</button>
+          </div>
+          <div v-if="!pubSecs.length" class="muted mt-4">這個年級還沒有已公布的成績。</div>
+          <div v-for="sec in pubSecs" :key="sec.label" class="sc-sec mt-4">
+            <h3>{{ sec.label }}（{{ sec.list.length }}）</h3>
+            <div class="tblwrap">
+              <table class="tbl cards pub-tbl">
+                <thead><tr><th>項目</th><th>第一名</th><th>公布時間</th><th></th></tr></thead>
+                <tbody><tr v-for="e in sec.list" :key="e.id">
+                  <td data-label="項目" class="font-bold">{{ e.name }}</td>
+                  <td data-label="第一名">{{ top(e,1) ? clsLabel(top(e,1).e.cls)+' '+(top(e,1).e.name||'') : '—' }}</td>
+                  <td data-label="公布時間" class="num">{{ e.publishedAt || '—' }}</td>
+                  <td data-label="修改"><button class="btn btn-sm" @click="askReopen(e)">修改成績</button></td>
+                </tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -4242,7 +4252,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223223000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261223230000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -5638,9 +5648,13 @@ createApp({
     /* 項目區塊：先選年級（0＝全部），再點項目 */
     const scGrade = ref(null); // null＝還沒選
     const scGrades = computed(()=>[...new Set(st.value.events.map(e=>+e.grade||0))].sort((a,b)=>(a||99)-(b||99)));
-    const scPickRows = computed(()=>{ const m=new Map(); st.value.events.filter(e=>(+e.grade||0)===scGrade.value).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(e=>{ if(!m.has(e.base)) m.set(e.base,[]); m.get(e.base).push(e); });
+    const pickRowsOf = g=>{ const m=new Map(); st.value.events.filter(e=>(+e.grade||0)===g).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(e=>{ if(!m.has(e.base)) m.set(e.base,[]); m.get(e.base).push(e); });
       const gt=e=>e.gender==='男'?'男生':e.gender==='女'?'女生':'全部', go_=e=>e.gender==='男'?0:e.gender==='女'?1:2;
-      return [...m].map(([base,l])=>{ const dup=new Set(l.map(e=>e.gender)).size<l.length; return { base, team:!!l[0].team, list:l.slice().sort((a,b)=>go_(a)-go_(b)).map(e=>({ e, t:dup ? e.name : gt(e) })) }; }); });
+      return [...m].map(([base,l])=>{ const dup=new Set(l.map(e=>e.gender)).size<l.length; return { base, team:!!l[0].team, list:l.slice().sort((a,b)=>go_(a)-go_(b)).map(e=>({ e, t:dup ? e.name : gt(e) })) }; }); };
+    const scPickRows = computed(()=>pickRowsOf(scGrade.value));
+    /* 已公布：跟輸入成績同一套順序（年級→個人賽、團體賽→項目→男、女），不照公布時間 */
+    const pubGrade = computed(()=> scGrade.value!==null ? scGrade.value : scGrades.value[0]);
+    const pubSecs = computed(()=>{ const rows=pickRowsOf(pubGrade.value), pick=t=>rows.filter(x=>x.team===t).flatMap(x=>x.list.map(y=>y.e)).filter(isPub); return [{ label:'個人賽', list:pick(false) }, { label:'團體賽', list:pick(true) }].filter(x=>x.list.length); });
     /* 分成個人賽、團體賽兩區；沒有項目的那一區不顯示 */
     const scPickSecs = computed(()=>[{ label:'個人賽', rows:scPickRows.value.filter(x=>!x.team) }, { label:'團體賽', rows:scPickRows.value.filter(x=>x.team) }].filter(x=>x.rows.length));
     function scTile(e){ if(isPub(e)) return { k:'pub', t:'已公布' }; if(e.status==='review') return { k:'rev', t:'待確認' };
@@ -7673,7 +7687,7 @@ createApp({
       pendingBc, urgentBc, doneBcList, nowTl, nextTl, allrunClasses, allrunDone, allrunMissing, totalClasses, preMissing, overLimit,
       tlTime, startTl, finishTl, delay,
       ckEvId, ckEv, ckEntries, ckStat, laneStyle, laneBadgeStyle, laneText, hasTries, tryVal, onTryInput, tryBadgeStyle, isLocked, setPresent, startCheckin, secondCall, finishCheckin,
-      scEvId, scEv, scGrade, scGrades, scPickSecs, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
+      scEvId, scEv, scGrade, scGrades, scPickSecs, pubGrade, pubSecs, scMerged, scTile, pickSc, addForm, canEditList, addEntry, removeEntry, confirmPublish, scRows, scShake, scIssues, needsMark, markWarn, submitReview,
       rvTab, rvNote, publish, sendBack, askReopen,
       mcText, doneBc, addInsert, bcStyle, mcPrepTab, mcAwardScope, mcLaneEvents, mcAwardEvents, mcAwardReviewCount, mcAwardPubCount, mcLaneCopy, mcQueueLane, mcQueueResult, sortEntries, annText,
       FORMAL, fb, roleTab, roleGroups, roleRowsTab, signIn, signOut, initFormal, roleForm, setRole, editRole, removeRole, roleBulk, roleBulkRows, applyRoleBulk, roleQ, roleRowsShown, rosterDraft, onRosterInput, rosterMap, loginMatches, pendingMatches, saveRoster, setRosterAuto, applyMatches, isOnline, devicesSorted, devicesOnline, devicesRecent, addTl, removeTl, removeGuest,
