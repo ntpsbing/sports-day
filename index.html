@@ -3230,7 +3230,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
             <input type="file" id="imFile" accept=".xlsx,.xls,.csv,.txt" class="sr-only" @change="readImportFile">
           </div>
           <div v-if="imType==='results'" class="grid gap-2 mt-3" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
-            <div><label class="lbl" for="imMode">匯入方式</label><select id="imMode" class="inp" v-model="imMode"><option value="replace">取代該組全部資料</option><option value="merge">只新增或更新</option></select></div>
+            <div><label class="lbl" for="imMode">匯入方式</label><select id="imMode" class="inp" v-model="imMode"><option value="merge">只新增或更新（其他資料保留）</option><option value="replace">取代該組全部資料</option></select></div>
             <div><label class="lbl" for="imAfter">匯入後</label><select id="imAfter" class="inp" v-model="imAfter"><option value="review">送裁判確認，再由紀錄組公布</option><option value="none">只匯入名單</option></select></div>
           </div>
         </div>
@@ -4238,7 +4238,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223213000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261223220000'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -6779,7 +6779,7 @@ createApp({
         if(FORMAL) setTimeout(fbPush, 100);
       });
     }
-    const imMode = ref('replace'); const imAfter = ref('review');
+    const imMode = ref('merge'); /* 預設只新增或更新，避免誤蓋整組 */ const imAfter = ref('review');
     const imTemplate = computed(()=> imType.value==='results'
       ? [['項目','年級','性別','班級','姓名','成績','名次'],['樂樂棒球擲遠','4','女','401','王小美','25.30',''],['60公尺','五','男','五年三班','陳大明','9.84',''],['大隊接力','6','','601','','','1']]
       : [['單位','姓名','職稱','備註','類別'],['清豐里','王○○','里長','','來賓'],['家長會','林○○','會長','頒獎：個人田賽','家長會'],['','陳○○','校長','','校內']]);
@@ -6900,8 +6900,8 @@ createApp({
         else if(after==='review') ev.status='review';
         else if(!ev.entries.some(x=>x.mark!=='' || x.code)){ ev.status='none'; ev.publishedAt=''; } // 只有名單、還沒成績：不要出現在公開成績
       });
-      log('匯入成績 '+imOk.value.length+' 筆（'+Object.keys(byEv).length+' 組）'); toast('已匯入 '+imOk.value.length+' 筆，共 '+Object.keys(byEv).length+' 組'+(Object.keys(grow).length?'（已自動調整班級數）':'')+(imOk.value.some(r=>(r.after||imAfter.value)==='review')?'，請到「確認成績」確認':''));
-      imRows.value=[]; imRaw.value='';
+      log('匯入成績 '+imOk.value.length+' 筆（'+Object.keys(byEv).length+' 組）'); toast('已匯入 '+imOk.value.length+' 筆，共 '+Object.keys(byEv).length+' 組'+(Object.keys(grow).length?'（已自動調整班級數）':'')+(imOk.value.some(r=>(r.after||imAfter.value)==='review')?'，請到「等待確認」頁籤確認並公布':''));
+      imRows.value=[]; imRaw.value=''; imMode.value='merge'; // 每次匯入後都回到安全的預設
       if(overLimit.value.length) setTimeout(()=>toast('注意：有 '+overLimit.value.length+' 位學生超過個人項目上限，詳見總控台',true),600);
     }
 
