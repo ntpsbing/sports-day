@@ -1504,7 +1504,7 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
       
       <div v-if="FORMAL && fb.ready && fb.empty" class="card mb-4" style="border:2px solid var(--brand)">
         <h2 class="h-sec">正式資料庫還是空的</h2>
-        <p class="small muted my-2">按下面按鈕，會依計畫書建立 37 組比賽項目、當天流程草案、5 個頒獎梯次（不含範例學生）。之後到「匯入成績名單」匯入會前賽成績、選手與來賓名單。</p>
+        <p class="small muted my-2">按下面按鈕，會依計畫書建立 37 組比賽項目、當天流程草案、5 個頒獎梯次（不含範例學生）。之後到「匯入成績名單」匯入會前賽成績與選手名單；來賓名單在「來賓・頒獎人」匯入。</p>
         <button class="btn btn-primary" v-if="fb.admin" @click="initFormal">建立正式資料</button>
         <div class="small" v-else>請系統管理員登入後建立。</div>
       </div>
@@ -2689,6 +2689,10 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
           <button class="btn btn-primary" @click="addGuest" :disabled="!ng.name">新增並報到</button>
         </div>
       </fold-card>
+      <div v-if="can('data')" class="card mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div style="min-width:0;flex:1 1 260px"><b>人很多？從 Excel 一次匯入來賓名單</b><div class="small muted">匯入的人會加在現有名單後面；同一份不要匯入兩次，不然會重複。</div></div>
+        <button type="button" class="btn" :class="gImport?'':'btn-primary'" :aria-expanded="gImport" @click="toggleGImport">{{ gImport ? '收起匯入' : '從 Excel 匯入來賓' }}</button>
+      </div>
     </section>
 
     <!-- ===================== 頒獎梯次 ===================== -->
@@ -3127,11 +3131,8 @@ body{ min-height:100%; min-height:100dvh; max-width:100%; }
     </section>
 
     <!-- ===================== 大會紀錄、匯入成績名單（兩頁共用這一段，用 page 區分） ===================== -->
-    <section v-if="page==='import' || page==='records'" class="fade-up">
-      <div class="seg mb-4" v-if="page==='import'">
-        <button :class="{on:imType==='results'}" @click="imType='results'; imRaw=''; imRows=[]">選手名單與成績</button>
-        <button :class="{on:imType==='guests'}" @click="imType='guests'; imRaw=''; imRows=[]">來賓名單</button>
-      </div>
+    <!-- 來賓名單的匯入放在「來賓・頒獎人」頁（按「從 Excel 匯入來賓」才出現），成績頁只匯入選手名單與成績 -->
+    <section v-if="page==='import' || page==='records' || (page==='guests' && gImport && can('data'))" id="impSec" class="fade-up" style="scroll-margin-top:calc(var(--topbar-h, 72px) + 12px)">
 
       <!-- ===== 分頁 1：歷屆大會紀錄管理與自動判斷開關 ===== -->
       <div v-if="imType==='records'">
@@ -4287,7 +4288,7 @@ if (!window.Vue) {
 }
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const KEY = 'nanzi-sportsday-demo-v1';
-const BUILD_ID = '20261223235500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
+const BUILD_ID = '20261224000500'; // ▶ 每次更新網站時改成新的時間，開著舊頁面的人會看到「立即更新」
 const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
 
 /* ---------- 計畫書裡的比賽項目 ---------- */
@@ -4488,7 +4489,7 @@ const TASK_DESC = {
   results:'各項目得獎名單（前 6 名），可依年級篩選、輸入班級查詢。',
   accounts:'設定每個學校帳號負責哪一組；家長不用登入，老師登入後自動得到身分。',
   review:'裁判送來的成績確認無誤後按「公布」，全部畫面同步更新。',
-  import:'從 Excel 一次匯入選手名單、成績或來賓名單，有問題的列會先標出來。',
+  import:'從 Excel 一次匯入選手名單和成績，有問題的列會先標出來。',
   records:'各項目歷屆最佳成績；啟用後，系統會自動判斷有沒有破紀錄。',
   export:'自動產生獎狀名單、獎品數量、成績總表、校網公告與 PO 文。',
   config:'修改總錦標積分辦法、班級數、各項目取幾名。',
@@ -4527,7 +4528,7 @@ const HELP = {
   score:['先選年級，再選項目，就會出現那一項的名單和成績；要換別項按上方的「回到選項目」。已公布的要改，按「修改這份成績」。','名單可以手動改：「改姓名」「改班級」「加入名單」「拿掉」，匯入的也能改。','在成績欄輸入秒數或公尺，右邊「即時名次」會自動排好。','跳遠、擲遠等田賽項目多了「第一次／第二次／第三次」三格，填數字、X（犯規）或 O（免跳），系統會自動帶出最佳成績，審核頁也會顯示三次原始紀錄。','沒跑完或犯規的勾「棄權/犯規」；輸入完按最下面的按鈕，確認後才會公布。'],
   review:['只是學生姓名打錯：到「輸入成績」選該項目，按姓名旁「✏️ 改姓名」即可，不用退回。','檢查前幾名是否正確，沒問題按「公布成績」。','有疑問就寫原因按「退回修改」，裁判會看到原因。','已公布的成績會鎖定，要改必須按「修改成績」並寫原因，系統會留下紀錄。'],
   mc:['最上面「節目單提示」：左邊是現在要唸的稿子，右邊是下一個節目的預告；變成橘色代表快到了。','總控忘記按開始時，畫面上方會跳出橘色條，按「通知總控」就好。','各組的消息會自動變成播報稿，最上面藍框是下一則。','唸完按「已播報」，就不會重唸或漏唸。','臨時有事可用「臨時插播」，常用句子按一下就帶入。'],
-  guests:['來賓、家長會、校內頒獎人都在這裡報到；來賓報到後司儀台會自動出現介紹稿。','有人臨時不能來就按「無法出席」，他負責的頒獎梯次會自動改由備援頒獎人。','臨時來的來賓或代表頒獎的老師，可在下方新增。'],
+  guests:['來賓、家長會、校內頒獎人都在這裡報到；來賓報到後司儀台會自動出現介紹稿。','有人臨時不能來就按「無法出席」，他負責的頒獎梯次會自動改由備援頒獎人。','臨時來的來賓或代表頒獎的老師，可在下方新增；人很多時按「從 Excel 匯入來賓」。'],
   watch:['開播後所有人都能從右上角紅色「看直播」進來。','手機掃 QR Code 或按「開始觀看」。','旁邊會同步顯示進行中項目、頒獎與最新成績。'],
   awards:['每梯次設定「主要」與「備援」頒獎人，以及集合地點。','有人無法出席時系統自動遞補；現場臨時變動可用「臨時換人」。','按「公布頒獎並通知集合」：看板、導師頁、直播字卡會公布得獎名單與地點，司儀台出現頒獎稿。','頒完按「完成頒獎」。'],
   export:['「獎狀名單」可下載 Excel，給文書組用 Word 合併列印（4×100 得獎班級會自動帶出 4 位選手姓名）。','「4×100名單」可查看四～六年級各班填報進度、複製 LINE 提醒、列印黑白/彩色總表或下載 Excel。','「獎品統計」給獎品組備貨用。','「公告與 PO 文」自動寫好文字，複製貼上即可。'],
@@ -6733,7 +6734,10 @@ createApp({
     const remindText = computed(()=>'各位導師好：\n全員賽跑得獎名單尚未填報的班級如下，請於今日內至運動會系統「導師查詢」填報，謝謝！\n'+allrunMissing.value.map(clsLabel).join('、')+'\n——紀錄組');
 
     /* ----- 歷屆大會紀錄管理 & 資料匯入 ----- */
-    const imType = ref('records'); watch(page, p=>{ if(p==='records') imType.value='records'; else if(p==='import' && imType.value==='records') imType.value='results'; }, { immediate:true, flush:'sync' }); const imRaw = ref(''); const imRows = ref([]); const imHeaders = ref([]);
+    const gImport = ref(false); /* 來賓頁的 Excel 匯入區塊是否打開 */
+    const imType = ref('records'); const imRaw = ref(''); const imRows = ref([]); const imHeaders = ref([]);
+    watch(page, p=>{ const t = p==='records' ? 'records' : p==='import' ? 'results' : p==='guests' ? 'guests' : null; if(t && t!==imType.value){ imType.value=t; imRaw.value=''; imRows.value=[]; } gImport.value=false; }, { immediate:true, flush:'sync' });
+    function toggleGImport(){ gImport.value=!gImport.value; if(gImport.value) nextTick(()=>{ const el=document.getElementById('impSec'); if(el) el.scrollIntoView({ block:'start' }); }); }
     const recCat = ref('all'); const recPrevOpen = ref(false); const recDirty = ref(false);
     const recDraft = reactive({});
     function recDraftItem(id){ if(!recDraft[id]) recDraft[id]={ markStr:'', y:'', by:'', note:'' }; return recDraft[id]; }
@@ -6945,7 +6949,7 @@ createApp({
     const imOk = computed(()=>imRows.value.filter(r=>r.ok));
     const imBad = computed(()=>imRows.value.filter(r=>!r.ok));
     function doImport(){ if(!need('data')) return;
-      if(imType.value==='guests'){ imOk.value.forEach((r,i)=>st.value.guests.push({ id:'g'+uid(), kind:r.data.kind, org:r.data.org, name:r.data.name, title:r.data.title, arrived:false, arrivedAt:'', introduced:r.data.kind==='校內', absent:false, ord:Date.now()+i })); log('匯入來賓 '+imOk.value.length+' 位'); toast('已匯入 '+imOk.value.length+' 位來賓'); imRows.value=[]; imRaw.value=''; return; }
+      if(imType.value==='guests'){ imOk.value.forEach((r,i)=>st.value.guests.push({ id:'g'+uid(), kind:r.data.kind, org:r.data.org, name:r.data.name, title:r.data.title, arrived:false, arrivedAt:'', introduced:r.data.kind==='校內', absent:false, ord:Date.now()+i })); log('匯入來賓 '+imOk.value.length+' 位'); toast('已匯入 '+imOk.value.length+' 位來賓'); imRows.value=[]; imRaw.value=''; gImport.value=false; return; }
       const grow={}; imOk.value.forEach(r=>{ const d=r.data; if(d.needCls) grow[d.g]=Math.max(grow[d.g]||0, d.needCls); });
       Object.entries(grow).forEach(([g,n])=>{ st.value.settings.classes[g]=n; log(ZH[g]+'年級班級數調為 '+n+' 班（依匯入資料）'); });
       const byEv={}; imOk.value.forEach(r=>{ r.data.after=r.after; (byEv[r.data.evId]=byEv[r.data.evId]||[]).push(r.data); });
@@ -7014,7 +7018,7 @@ createApp({
     }
     /* 輸入成績範本：優先下載附在系統旁、有下拉選單的正式範本；拿不到時現場產生簡易版 */
     async function downloadTemplate(){
-      if(page.value==='import' && imType.value==='guests') return downloadXlsx(imTemplate.value,'來賓名單匯入範本');
+      if(page.value==='guests') return downloadXlsx(imTemplate.value,'來賓名單匯入範本');
       let blob=null;
       const custom=st.value.events.some(e=>!EVENT_DEFS.some(d=>d.base===e.base && d.grades.includes(e.grade)));
       if(!custom) try{ const bin=atob(TEMPLATE_XLSX); const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); blob=new Blob([u8]); }catch(e){}
@@ -7737,7 +7741,7 @@ createApp({
       batchInfo, readyBatch, doneBatch,
       tCls, teacherEvents, teacherAwards, arDraft, arTried, fitDraft, submitAllrun, arPaste, arPasteParsed, arPasteBad, applyArPaste, arNext,
       exTab, certFilter, certRows, certMergeRows, downloadCertXlsx, downloadTotalXlsx, isBrCls, brNamesOf, isBrDone, BR_SIZE, brSizeMsg, brClasses, brMissing, brRemindText, brEdit, brText, brTried, brParsed, brBad, submitBr, prizeRows, totalRows, postScope, postWeb, postSocial, remindText,
-      imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
+      gImport, toggleGImport, imType, imRaw, imRows, imHeaders, imMode, imAfter, imTemplate, parseImport, readImportFile, imOk, imBad, doImport,
       isAutoRecOn, fmtRecVal, fmtRecObj, recCat, recPrevOpen, recDirty, recDraft, recDraftItem, recTableEvents, recDraftParsed, recDraftErr, bestEntryOf, recRowBeats, recPreviewErrs, recFilledCount, recPreviewList, clearRecDraftRow, loadDefaultRecDraft, saveMeetRecords, confirmEnableAutoRec, pauseAutoRecord, clearAllRecMarks,
       copy, copyTable, downloadXlsx, setPreset, resetDemo, clearMarks, pinForm, rehearsalOpt, saveAdminPin, runRehearsalReset, deleteAllrunClass, logActor,
       fbk, fbTried, fbText, sendFeedback, boardIdx, boardEvent, tickerText, toggleBoardMode, fullscreen, showTop, scrollTop };
